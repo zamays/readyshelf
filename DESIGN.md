@@ -102,11 +102,11 @@ phase's features early.
 - [ ] The owner has run setup, reading offline, update and remove on their own
       computer and confirms it works
 
-### GitHub gate
+### GitHub
 
-Nothing is pushed or published until the owner says the program works locally
-and asks for it. Until then, commit to the local `main` branch. Items marked
-**(GitHub)** wait for this gate and do not block later phases.
+The code is at https://github.com/zamays/readyshelf. The owner asked for it to
+be uploaded on 2026-12-27, before the local test. Releases still wait for the
+owner. Items marked **(GitHub)** need its automated checks.
 
 ### Phase 2: Proven on every system
 
@@ -197,4 +197,4 @@ Security, required before any page can change the library:
 | 2026-12-27 | Offer a world map in setup | Owner's choice |
 | 2026-12-27 | Link to the Canada.ca kit list instead of downloading it | The site refuses automated downloads |
 | 2026-12-27 | English only for development and the app | Owner's choice |
-| 2026-12-27 | Push to GitHub only after the program works locally | Owner's choice |
+| 2026-12-27 | Upload the code before the owner's local test; releases wait | Owner's choice, replacing an earlier plan to wait |
