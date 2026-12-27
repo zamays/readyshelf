@@ -67,6 +67,10 @@ curl -fsSL -o "$work/page.html" "http://localhost:$port/content/wikipedia_cr_all
 sleep 3
 cat "$work/offline.log"
 grep -q "still works offline" "$work/offline.log" || fail "no offline message"
+curl -fsS -o "$work/home.html" "http://localhost:$port/"
+grep -q "viewer#wikipedia_cr_all_nopic" "$work/home.html" || fail "the home page does not list Wikipedia"
+curl -fsSL -o "$work/search.html" "http://localhost:$port/search?book=wikipedia_cr_all_nopic&q=a"
+grep -qi "result" "$work/search.html" || fail "search"
 stop
 
 step "damaged file is found and repaired after a yes"
@@ -91,6 +95,32 @@ if [ -n "$older" ] && [ "$older" != "$current" ]; then
 else
 	echo "note: no older version is published right now; skipped"
 fi
+
+step "remove and add again from the web pages"
+open "$lib" "$work/web.log"
+# post PATH ORIGIN FIELD...: send a form and print the status code.
+post() {
+	local path=$1 origin=$2; shift 2
+	local args=() field
+	for field in "$@"; do args+=(--data-urlencode "$field"); done
+	curl -s -o /dev/null -w '%{http_code}' -H "Origin: $origin" "${args[@]}" "http://localhost:$port$path"
+}
+ui="http://localhost:$port"
+curl -fsS "$ui/remove?item=wikipedia_cr_all_nopic" >"$work/remove.html"
+token=$(grep -oE 'name="token" value="[^"]+"' "$work/remove.html" | head -n 1 | cut -d'"' -f4)
+[ "$(post /remove "http://localhost:$((port + 1))" "token=$token" item=wikipedia_cr_all_nopic)" = 403 ] ||
+	fail "downloaded content could remove an item"
+[ "$(post /remove "$ui" "token=$token" item=wikipedia_cr_all_nopic)" = 303 ] || fail "remove"
+[ -z "$(ls "$lib"/*.zim 2>/dev/null)" ] || fail "file still there"
+[ "$(post /download "$ui" "token=$token" item=wikipedia_cr_all_nopic)" = 303 ] || fail "download"
+for _ in $(seq 120); do
+	curl -fsS "$ui/status.json" | grep -q '"running":false' && break
+	sleep 1
+done
+curl -fsS "$ui/status.json"
+curl -fsS -o /dev/null --retry 10 --retry-delay 1 --retry-all-errors -L "$ui/content/wikipedia_cr_all_nopic" ||
+	fail "the new download does not open"
+stop
 
 step "remove"
 "$rs" --dir "$lib" remove cr
