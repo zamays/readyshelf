@@ -12,7 +12,8 @@ curl -fsSL --retry 3 -o "$work/catalog" "https://opds.library.kiwix.org/catalog/
 failed=0
 while read -r name edition; do
 	key=$name${edition:+_$edition}
-	url=$(grep -oE "https://[^\"]*/${key}_[0-9]{4}-[0-9]{2}[a-z]?\.zim\.meta4" "$work/catalog" | sort | tail -n 1 || true)
+	url=$(grep -oE "https://[^\"]*/${key}_[0-9]{4}-[0-9]{2}[a-z]?\.zim(\.meta4)?\"" "$work/catalog" | tr -d '"' | sed 's/\.meta4$//' | sort | tail -n 1 || true)
+	[ -z "$url" ] || url=$url.meta4
 	if [ -z "$url" ]; then echo "MISSING   $key"; failed=1; continue; fi
 	meta=$(curl -fsSL --retry 3 "$url" || true)
 	grep -q 'type="sha-256"' <<<"$meta" || { echo "NO SHA256 $key"; failed=1; continue; }

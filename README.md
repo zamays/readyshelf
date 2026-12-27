@@ -118,10 +118,6 @@ It never updates by itself. Updates are offered on the home page, or run
 See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a
 security problem.
 
-Run `go vet ./... && go test ./...` before sending a change. Suggested resources
-are listed in [resources.go](resources.go); additions from official or widely
-reviewed sources are welcome, especially Canadian and French-language ones.
-
 ## License
 
 [MIT](LICENSE), for ReadyShelf's own code. The installers include Kiwix's
