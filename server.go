@@ -17,8 +17,9 @@ import (
 
 const readerHelp = `ReadyShelf needs Kiwix's free reader, kiwix-serve (part of "kiwix-tools").
   Raspberry Pi, Debian, Ubuntu:  sudo apt install kiwix-tools
-  Windows, macOS, other Linux:   https://kiwix.org (look for "kiwix-tools"),
-                                 then put kiwix-serve in the same folder as readyshelf`
+  Windows, macOS, other Linux:   download "kiwix-tools" for your system from
+                                 https://download.kiwix.org/release/kiwix-tools/
+                                 and unpack it in the same folder as readyshelf`
 
 func findReader() (string, error) {
 	if p := os.Getenv("READYSHELF_KIWIX_SERVE"); p != "" {
@@ -29,8 +30,7 @@ func findReader() (string, error) {
 		name += ".exe"
 	}
 	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), name)
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+		if p := readerNear(filepath.Dir(exe), name); p != "" {
 			return p, nil
 		}
 	}
@@ -38,6 +38,18 @@ func findReader() (string, error) {
 		return p, nil
 	}
 	return "", errors.New(readerHelp)
+}
+
+// readerNear looks in dir and in an unpacked kiwix-tools folder inside it,
+// including the doubled folder that Windows "Extract All" creates.
+func readerNear(dir, name string) string {
+	for _, pattern := range []string{name, "kiwix-tools*/" + name, "kiwix-tools*/kiwix-tools*/" + name} {
+		found, _ := filepath.Glob(filepath.Join(dir, filepath.FromSlash(pattern)))
+		if len(found) > 0 {
+			return found[len(found)-1]
+		}
+	}
+	return ""
 }
 
 func (a *App) installedFiles() ([]string, error) {

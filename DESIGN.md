@@ -80,6 +80,7 @@ Wikipedia and other content can be in any language Kiwix offers.
   the checksum matches. HTTPS only.
 - File names from the network must match a strict pattern before use as paths.
 - Only one process changes the library at a time.
+- Chosen downloads that were interrupted are remembered and offered at launch.
 - On Windows an open file cannot be deleted: record it as obsolete, retry, and
   clean up later.
 - Bookmarks keep working after an update (`--nodatealiases`).
@@ -97,7 +98,7 @@ phase's features early.
 - [x] Update prompt at launch; a real update tested while the library was open
 - [x] Automated tests; builds for Windows, macOS, Linux and Raspberry Pi
 - [x] A real offline map opens and displays in the reader (Malta map,
-      `kiwix-serve` 3.5.0, no internet requests)
+      `kiwix-serve` 3.5.0 and 4.0.0, no internet requests)
 - [ ] The owner has run setup, reading offline, update and remove on their own
       computer and confirms it works
 

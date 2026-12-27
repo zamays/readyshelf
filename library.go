@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -27,6 +30,12 @@ type Library struct {
 	// Obsolete lists files that could not be deleted yet. Windows refuses to
 	// delete a file while the reader has it open.
 	Obsolete []string `json:"obsolete,omitempty"`
+	// Pending lists the keys of chosen downloads that have not finished.
+	Pending []string `json:"pending,omitempty"`
+}
+
+func (l *Library) dropPending(key string) {
+	l.Pending = slices.DeleteFunc(l.Pending, func(k string) bool { return k == key })
 }
 
 func (l *Library) Find(key string) *Installed {
@@ -111,6 +120,30 @@ func (a *App) cleanObsolete(l *Library) bool {
 	}
 	l.Obsolete = left
 	return len(left) == 0
+}
+
+// changeLibrary applies one change to the saved library.
+func (a *App) changeLibrary(change func(l *Library)) error {
+	return a.withLock(func() error {
+		l, err := a.LoadLibrary()
+		if err != nil {
+			return err
+		}
+		change(l)
+		return a.saveLibrary(l)
+	})
+}
+
+var partSuffix = regexp.MustCompile(`^_\d{4}-\d{2}[a-z]?\.zim\.part$`)
+
+// removeParts deletes unfinished downloads of any version of a book.
+func (a *App) removeParts(key string) {
+	entries, _ := os.ReadDir(a.dir)
+	for _, e := range entries {
+		if rest, ok := strings.CutPrefix(e.Name(), key); ok && partSuffix.MatchString(rest) {
+			os.Remove(a.path(e.Name()))
+		}
+	}
 }
 
 // Update pairs an installed book with a newer one from the catalog.

@@ -28,9 +28,9 @@ The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
 1. Install Kiwix's reader, `kiwix-serve`:
    - Raspberry Pi OS, Debian, Ubuntu: `sudo apt install kiwix-tools`
-   - Windows, macOS and others: get `kiwix-tools` from
-     [kiwix.org](https://kiwix.org) and put `kiwix-serve` in the same folder as
-     `readyshelf`
+   - Windows, macOS and others: download `kiwix-tools` for your system from
+     [Kiwix](https://download.kiwix.org/release/kiwix-tools/) and unpack it in
+     the same folder as `readyshelf`
 2. Build ReadyShelf with [Go](https://go.dev/dl/) 1.22 or newer: `go build`
 3. Run `./readyshelf` (Windows: `readyshelf.exe`) and answer the questions.
 

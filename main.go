@@ -13,6 +13,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -168,7 +170,13 @@ func run(ctx context.Context, argv []string) error {
 
 	switch command {
 	case "":
-		return a.open(ctx, *port, *lan, !*noBrowser)
+		err := a.open(ctx, *port, *lan, !*noBrowser)
+		if err != nil && ctx.Err() == nil && runtime.GOOS == "windows" {
+			// Started by double-click, the window would close before anyone
+			// could read the message.
+			a.ask(ctx, fmt.Sprintf("\n%v\n\nPress Enter to close.", err))
+		}
+		return err
 	case "setup":
 		return a.setup(ctx)
 	case "languages":
@@ -216,6 +224,16 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	l, err := a.LoadLibrary()
 	if err != nil {
 		return err
+	}
+	if len(l.Pending) > 0 {
+		if err := a.offerPending(ctx, l.Pending); err != nil && ctx.Err() != nil {
+			return err
+		} else if err != nil {
+			fmt.Fprintln(a.out, err)
+		}
+		if l, err = a.LoadLibrary(); err != nil {
+			return err
+		}
 	}
 	if len(l.Books) == 0 {
 		if err := a.setup(ctx); err != nil {
@@ -266,6 +284,42 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	return <-served
 }
 
+// offerPending asks about downloads that were chosen but interrupted.
+func (a *App) offerPending(ctx context.Context, keys []string) error {
+	fmt.Fprintf(a.out, "These downloads did not finish:\n  %s\n", strings.Join(keys, "\n  "))
+	answer, err := a.ask(ctx, "[c]ontinue them, [n]ot now, [f]orget them: ")
+	if errors.Is(err, errNoInput) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	switch strings.ToLower(answer) {
+	case "c", "continue":
+		books, err := a.FetchCatalog(ctx)
+		if err != nil {
+			return fmt.Errorf("could not continue the downloads now: %w", err)
+		}
+		var found []Book
+		for _, b := range books {
+			if slices.Contains(keys, b.Key()) {
+				found = append(found, b)
+			}
+		}
+		if len(found) < len(keys) {
+			fmt.Fprintln(a.out, "Kiwix no longer offers some of them; those are skipped.")
+		}
+		return a.installAll(ctx, found)
+	case "f", "forget":
+		return a.changeLibrary(func(l *Library) {
+			for _, k := range keys {
+				l.dropPending(k)
+				a.removeParts(k)
+			}
+		})
+	}
+	return nil
+}
+
 // offerUpdates checks at launch and changes nothing without a clear yes. Being
 // offline is normal for this app, so failures are only mentioned.
 func (a *App) offerUpdates(ctx context.Context) {
@@ -296,15 +350,10 @@ func (a *App) offerUpdates(ctx context.Context) {
 }
 
 func (a *App) skip(u Update) error {
-	return a.withLock(func() error {
-		l, err := a.LoadLibrary()
-		if err != nil {
-			return err
-		}
+	return a.changeLibrary(func(l *Library) {
 		if b := l.Find(u.Old.Key()); b != nil {
 			b.Skipped = u.New.Version
 		}
-		return a.saveLibrary(l)
 	})
 }
 
@@ -348,7 +397,8 @@ func (a *App) install(ctx context.Context, b Book) error {
 		if old != nil && old.Version >= b.Version {
 			if _, err := os.Stat(a.path(old.File)); err == nil {
 				fmt.Fprintf(a.out, "%s %s is already installed.\n", b.Key(), old.Version)
-				return nil
+				l.dropPending(b.Key())
+				return a.saveLibrary(l)
 			}
 		}
 		fmt.Fprintf(a.out, "Downloading %s %s (%s)\n", b.Key(), b.Version, humanSize(b.Size))
@@ -362,6 +412,8 @@ func (a *App) install(ctx context.Context, b Book) error {
 		} else {
 			l.Books = append(l.Books, now)
 		}
+		l.dropPending(b.Key())
+		a.removeParts(b.Key())
 		fmt.Fprintf(a.out, "Verified and installed %s %s.\n", b.Key(), b.Version)
 		if oldFile != "" && oldFile != b.File {
 			return a.retire(l, oldFile)
@@ -370,8 +422,22 @@ func (a *App) install(ctx context.Context, b Book) error {
 	})
 }
 
-// installAll keeps going after a failure, so one bad item does not cost the rest.
+// installAll keeps going after a failure, so one bad item does not cost the
+// rest. It first notes every choice, so an interruption loses none of them.
 func (a *App) installAll(ctx context.Context, books []Book) error {
+	if len(books) == 0 {
+		return nil
+	}
+	err := a.changeLibrary(func(l *Library) {
+		for _, b := range books {
+			if !slices.Contains(l.Pending, b.Key()) {
+				l.Pending = append(l.Pending, b.Key())
+			}
+		}
+	})
+	if err != nil {
+		return err
+	}
 	failed := 0
 	for _, b := range books {
 		if err := a.install(ctx, b); err != nil {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -301,5 +302,68 @@ func TestPlanIsNotOverwritten(t *testing.T) {
 	must(t, a.savePlan())
 	if got, _ := os.ReadFile(a.path(planFile)); string(got) != "filled in" {
 		t.Error("the filled-in plan was overwritten")
+	}
+}
+
+func TestReaderNear(t *testing.T) {
+	for _, sub := range []string{"", "kiwix-tools_win-x86_64-4.0.0", "kiwix-tools_x/kiwix-tools_x"} {
+		dir := t.TempDir()
+		if got := readerNear(dir, "kiwix-serve"); got != "" {
+			t.Errorf("found %s in an empty folder", got)
+		}
+		want := filepath.Join(dir, filepath.FromSlash(sub), "kiwix-serve")
+		must(t, os.MkdirAll(filepath.Dir(want), 0o755))
+		must(t, os.WriteFile(want, nil, 0o755))
+		if got := readerNear(dir, "kiwix-serve"); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
+func TestInterruptedSetupIsOffered(t *testing.T) {
+	en := version2()
+	water := item{"zimgit-water_en", "", "2024-08", "Water", []byte("water")}
+	for answer, wantPending := range map[string]int{"c\n": 0, "n\n": 1, "": 1, "f\n": 0} {
+		t.Run(fmt.Sprintf("%q", answer), func(t *testing.T) {
+			f, a, _ := newFake(t, water, en)
+			stopCtx, stop := context.WithCancel(ctx)
+			serve := f.goodHit
+			f.goodHit = func(w http.ResponseWriter, r *http.Request, d []byte) {
+				if len(d) < 100 {
+					serve(w, r, d)
+					return
+				}
+				w.Header().Set("Content-Length", fmt.Sprint(len(d)))
+				w.Write(d[:500000])
+				w.(http.Flusher).Flush()
+				time.Sleep(50 * time.Millisecond)
+				stop() // the user presses Ctrl+C
+				<-r.Context().Done()
+			}
+			if err := a.installNames(stopCtx, []string{"zimgit-water_en", "en"}, ""); err == nil {
+				t.Fatal("expected an interruption")
+			}
+			f.goodHit = serve
+			l, err := a.LoadLibrary()
+			must(t, err)
+			if fmt.Sprint(l.Pending) != "[wikipedia_en_all_nopic]" || len(l.Books) != 1 {
+				t.Fatalf("after interruption: %+v", l)
+			}
+			a.in = newInput(strings.NewReader(answer))
+			must(t, a.offerPending(ctx, l.Pending))
+			l, err = a.LoadLibrary()
+			must(t, err)
+			if len(l.Pending) != wantPending {
+				t.Errorf("pending = %v", l.Pending)
+			}
+			want := map[string][]byte{water.file(): water.data}
+			switch answer {
+			case "c\n":
+				want[en.file()] = en.data
+			case "n\n", "":
+				want[en.file()+".part"] = en.data[:500000]
+			}
+			wantFiles(t, a, want)
+		})
 	}
 }
