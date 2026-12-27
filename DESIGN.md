@@ -203,7 +203,8 @@ displayed; stopping and re-offering a download worked; no outside requests.
       None are in the Kiwix catalog. Canada.ca allows non-commercial copying but
       not changes, and refuses automated downloads, so ReadyShelf links to the
       official guides and bundles none.
-- [ ] Final name check and licence confirmation by the owner
+- [x] Final name check and licence confirmation by the owner: keep
+      "ReadyShelf"; MIT (2026-12-27). No trademark database was searched.
 
 ## Working rules
 
@@ -232,9 +233,7 @@ displayed; stopping and re-offering a download worked; no outside requests.
 
 ## Open questions for the owner
 
-1. Final name. "ReadyShelf" is a working name and has not been trademark checked.
-2. Licence. MIT is in place; confirm before the public release.
-3. Which Raspberry Pi model and drive will be used for testing?
+1. Which Raspberry Pi model and drive will be used for testing?
 
 ## Decision log
 
@@ -260,3 +259,4 @@ displayed; stopping and re-offering a download worked; no outside requests.
 | 2026-12-27 | Close button on the home page; no console or Dock window on Mac and Linux | Usable without a terminal |
 | 2026-12-27 | Installers stay unsigned for now | Owner's choice; certificates cost money |
 | 2026-12-27 | Link to Canadian official guides; do not bundle them | Stays current and within their terms |
+| 2026-12-27 | Keep the name ReadyShelf and the MIT licence | Owner's choice |
