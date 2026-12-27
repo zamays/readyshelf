@@ -1,0 +1,126 @@
+# Builds the installers, installs each one and checks that it works. Publishes
+# nothing: files are kept as workflow artifacts. A version tag (v1.2.3) also
+# prepares a DRAFT release, which only the owner can publish.
+name: Installers
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: ['**.go', 'web/**', 'plan.html', 'go.mod', 'packaging/**', '.github/workflows/package.yml']
+permissions:
+  contents: read
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '0.4.0' }}
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: VERSION=${VERSION#v} packaging/build.sh linux
+      - name: Install the .deb, use it, and start the service
+        run: |
+          sudo apt-get install -y ./dist/readyshelf_*_amd64.deb
+          packaging/check.sh /usr/bin/readyshelf
+          sudo systemctl enable --now "readyshelf@$USER"
+          curl -fs --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8090/ping
+          sudo systemctl disable --now "readyshelf@$USER"
+          sudo apt-get remove -y readyshelf
+      - name: Unpack the .tar.gz files and use them (32-bit Pi under emulation)
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-user-static binfmt-support
+          for arch in amd64 armhf; do
+            mkdir -p "try/$arch" && tar xzf dist/*-linux-$arch.tar.gz -C "try/$arch"
+            packaging/check.sh "$(echo "$PWD/try/$arch"/*/readyshelf)"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: 'dist/*.*', retention-days: 5 }
+  linux-arm64:
+    needs: linux
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: dist }
+      - run: |
+          sudo apt-get install -y ./dist/readyshelf_*_arm64.deb
+          packaging/check.sh /usr/bin/readyshelf
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: '[ -x "/c/Program Files (x86)/NSIS/makensis.exe" ] || choco install nsis -y --no-progress'
+      - run: VERSION=${VERSION#v} packaging/build.sh windows
+      - name: Install silently, use it, uninstall
+        run: |
+          export MSYS_NO_PATHCONV=1
+          app="$(cygpath -u "$LOCALAPPDATA")/Programs/ReadyShelf"
+          ./dist/*-setup.exe /S
+          ls "$app"
+          packaging/check.sh "$app/readyshelf.exe"
+          mkdir -p "$HOME/ReadyShelf" && touch "$HOME/ReadyShelf/keep-me"
+          "$app/uninstall.exe" /S
+          for _ in $(seq 30); do [ -e "$app/readyshelf.exe" ] || break; sleep 1; done
+          [ ! -e "$app/readyshelf.exe" ] && [ -e "$HOME/ReadyShelf/keep-me" ]
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: 'dist/*.exe', retention-days: 5 }
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: VERSION=${VERSION#v} packaging/build.sh macos
+      - name: Copy the app out of the disk image and use it
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/dmg dist/*.dmg
+          cp -R /tmp/dmg/ReadyShelf.app /tmp/
+          hdiutil detach -quiet /tmp/dmg
+          codesign --verify --deep /tmp/ReadyShelf.app
+          packaging/check.sh /tmp/ReadyShelf.app/Contents/MacOS/ReadyShelf
+          # And as a double-click would start it.
+          open /tmp/ReadyShelf.app
+          curl -fs --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8090/ping
+          token=$(curl -fs http://localhost:8090/ | grep -oE 'name="token" value="[^"]+"' | head -n 1 | cut -d'"' -f4)
+          curl -fs -o /dev/null -H "Origin: http://localhost:8090" --data-urlencode "token=$token" http://localhost:8090/quit
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.os }}', path: 'dist/*.dmg', retention-days: 5 }
+  reader-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: packaging/sources.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: reader-source, path: 'dist/*.tar', retention-days: 5 }
+  checksums:
+    needs: [linux, linux-arm64, windows, macos, reader-source]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: cd files && sha256sum * | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with: { name: SHA256SUMS, path: files/SHA256SUMS, retention-days: 5 }
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: checksums
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: |
+          (cd files && rm -f SHA256SUMS && sha256sum * >SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
