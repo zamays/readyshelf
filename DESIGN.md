@@ -171,15 +171,23 @@ displayed; stopping and re-offering a download worked; no outside requests.
 
 ### Phase 4: Installers (current)
 
-- [ ] Windows installer, macOS app, Linux packages, Raspberry Pi package
-- [ ] Reader included, meeting the terms of Kiwix's GPL licence
-- [ ] **(GitHub)** Release builds from CI with checksums
+- [x] Windows installer, macOS app, Linux packages, Raspberry Pi package.
+      CI installs and uses each one (32-bit Pi under emulation).
+- [ ] *(deferred, needs hardware or a person)* Installed by double-click on a
+      real Windows PC, Mac and Raspberry Pi, including the unsigned warnings
+- [x] Reader included, meeting the terms of Kiwix's GPL licence: licence text
+      and notice in every package, and `packaging/sources.sh` collects the
+      source to publish beside them. The list of sources was worked out from
+      the binaries; it has had no legal review.
+- [x] **(GitHub)** Release builds from CI with checksums. A `v*` tag prepares a
+      draft release; only the owner publishes. No tag has been made yet.
 - [ ] Decide on code signing. Windows and Apple certificates cost money, so this
       needs the owner's approval.
 
 ### Phase 5: Public release
 
 - [ ] Version 1.0, user guide, contributor guide, security contact
+- [ ] Ask Kiwix to confirm the reader's source list is complete
 - [ ] Review every suggested resource: working, current, correctly described
 - [ ] Look for official Canadian resources to include, with permission to share
 - [ ] Final name check and licence confirmation by the owner
@@ -234,3 +242,6 @@ displayed; stopping and re-offering a download worked; no outside requests.
 | 2026-12-27 | The browser replaces the launch questions in the terminal | Usable without a terminal; `setup`, `update` and the other commands remain |
 | 2026-12-27 | Require Go 1.24 | Standard library password hashing |
 | 2026-12-27 | Save only a salted hash of the management password | Phase 3 requires a password; no other passwords are ever stored |
+| 2026-12-27 | Ship Kiwix's official 4.0.0 reader, unchanged, pinned by checksum | No need to build it; same program the live test uses |
+| 2026-12-27 | Publish the reader's source beside the installers | The simplest way to meet the GPL |
+| 2026-12-27 | Close button on the home page; no console or Dock window on Mac and Linux | Usable without a terminal |
