@@ -1,7 +1,7 @@
 # ReadyShelf master design
 
 This is the plan of record. Work follows it phase by phase. If a decision needs
-to change, change this file in the same pull request and add a line to the
+to change, change this file in the same commit and add a line to the
 [decision log](#decision-log).
 
 ## Purpose
@@ -98,10 +98,18 @@ phase's features early.
 - [x] Automated tests; builds for Windows, macOS, Linux and Raspberry Pi
 - [x] A real offline map opens and displays in the reader (Malta map,
       `kiwix-serve` 3.5.0, no internet requests)
-- [ ] Code is on GitHub and its tests pass there on Linux, Windows and macOS
+- [ ] The owner has run setup, reading offline, update and remove on their own
+      computer and confirms it works
+
+### GitHub gate
+
+Nothing is pushed or published until the owner says the program works locally
+and asks for it. Until then, commit to the local `main` branch. Items marked
+**(GitHub)** wait for this gate and do not block later phases.
 
 ### Phase 2: Proven on every system
 
+- [ ] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
 - [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
       a real Raspberry Pi. Automate what CI can; list the rest as manual checks.
 - [ ] Pi: starts at boot, reachable by phone over the home network, survives
@@ -138,7 +146,7 @@ Security, required before any page can change the library:
 
 - [ ] Windows installer, macOS app, Linux packages, Raspberry Pi package
 - [ ] Reader included, meeting the terms of Kiwix's GPL licence
-- [ ] Release builds from CI with checksums
+- [ ] **(GitHub)** Release builds from CI with checksums
 - [ ] Decide on code signing. Windows and Apple certificates cost money, so this
       needs the owner's approval.
 
@@ -158,7 +166,8 @@ Security, required before any page can change the library:
 - Tests use the fake Kiwix server in `app_test.go`, never the real one. For live
   checks use tiny files, such as Cree Wikipedia (`cr`, 0.2 MB).
 - Report honestly what was tested on real hardware and what was not.
-- One pull request per exit item where practical. Update the checkboxes in it.
+- One commit per exit item where practical. Update the checkboxes in it.
+- At the end of each phase, stop and give the owner a short list of things to try.
 
 ## Risks
 
@@ -187,3 +196,4 @@ Security, required before any page can change the library:
 | 2026-12-27 | Offer a world map in setup | Owner's choice |
 | 2026-12-27 | Link to the Canada.ca kit list instead of downloading it | The site refuses automated downloads |
 | 2026-12-27 | English only for development and the app | Owner's choice |
+| 2026-12-27 | Push to GitHub only after the program works locally | Owner's choice |
