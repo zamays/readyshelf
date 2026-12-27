@@ -181,8 +181,8 @@ displayed; stopping and re-offering a download worked; no outside requests.
       the binaries; it has had no legal review.
 - [x] **(GitHub)** Release builds from CI with checksums. A `v*` tag prepares a
       draft release; only the owner publishes. No tag has been made yet.
-- [ ] Decide on code signing. Windows and Apple certificates cost money, so this
-      needs the owner's approval.
+- [x] Decide on code signing: unsigned for now (owner, 2026-12-27). Windows and
+      macOS warn when the app is opened. Look again before the public release.
 
 ### Phase 5: Public release
 
@@ -245,3 +245,4 @@ displayed; stopping and re-offering a download worked; no outside requests.
 | 2026-12-27 | Ship Kiwix's official 4.0.0 reader, unchanged, pinned by checksum | No need to build it; same program the live test uses |
 | 2026-12-27 | Publish the reader's source beside the installers | The simplest way to meet the GPL |
 | 2026-12-27 | Close button on the home page; no console or Dock window on Mac and Linux | Usable without a terminal |
+| 2026-12-27 | Installers stay unsigned for now | Owner's choice; certificates cost money |
