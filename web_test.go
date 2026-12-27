@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -300,6 +301,14 @@ func TestSecondStartIsDetected(t *testing.T) {
 	server.Config.Handler = s.handler()
 	if !a.alreadyRunning(ctx, port()) {
 		t.Error("ReadyShelf not detected")
+	}
+}
+
+func TestLibraryPathIsFull(t *testing.T) {
+	for _, dir := range []string{"library", "/library"} {
+		if got := fullPath(dir); !filepath.IsAbs(got) {
+			t.Errorf("%q became %q", dir, got)
+		}
 	}
 }
 

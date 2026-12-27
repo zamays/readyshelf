@@ -131,6 +131,15 @@ func defaultDir() string {
 	return filepath.Join(home, "ReadyShelf")
 }
 
+// fullPath adds what a path leaves out. Kiwix's reader cannot open a Windows
+// path that lacks a drive letter, such as \library.
+func fullPath(dir string) string {
+	if full, err := filepath.Abs(dir); err == nil {
+		return full
+	}
+	return dir
+}
+
 func run(ctx context.Context, argv []string) error {
 	flags := flag.NewFlagSet("readyshelf", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Print(usage) }
@@ -159,7 +168,7 @@ func run(ctx context.Context, argv []string) error {
 	}
 
 	a := &App{
-		dir: *dir, catalogURL: defaultCatalogURL,
+		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20,
