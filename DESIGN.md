@@ -1,0 +1,189 @@
+# ReadyShelf master design
+
+This is the plan of record. Work follows it phase by phase. If a decision needs
+to change, change this file in the same pull request and add a line to the
+[decision log](#decision-log).
+
+## Purpose
+
+Help a household keep useful information available when online services fail,
+for example after a cyber attack. ReadyShelf downloads Wikipedia, maps and
+emergency references while the internet works, and opens them when it does not.
+
+The guidance we follow is from the Canadian Centre for Cyber Security:
+
+- [Digital disruption checklist](https://www.cyber.gc.ca/en/guidance/digital-disruption-checklist) (2026-12-15)
+- [Preparing for a digital disruption, ITSAP.10.009](https://www.cyber.gc.ca/en/guidance/preparing-digital-disruption-itsap10009) (December 2026)
+
+## Principles
+
+1. **Offline first.** Everything except downloading and checking for updates
+   works with no internet. Being offline is normal, never an error screen.
+2. **The user decides.** Nothing is downloaded, updated or deleted without a
+   clear yes. ReadyShelf checks for updates at launch and only offers them.
+3. **Never lose a working copy.** An old file is deleted only after its
+   replacement has been verified.
+4. **For people who are not technical.** Plain language, sizes shown before
+   downloads, no jargon.
+5. **Private.** No accounts, analytics or tracking. Network requests go only to
+   Kiwix, its mirrors, and the official checklist address.
+6. **Honest about sources.** Say who wrote a resource and which country it is
+   for. Never imply endorsement by a government, Kiwix or Wikimedia.
+
+## Requirements
+
+| # | Requirement | Phase |
+|---|---|---|
+| R1 | Choose one or more Wikipedia languages and an edition | 1 |
+| R2 | Offer updates at launch: update, not now, skip this version | 1 |
+| R3 | Offer other emergency resources during setup | 1 |
+| R4 | Optional offline map of the world, chosen during setup; otherwise one area | 1 |
+| R5 | Canadian checklist summary, official PDF, printable household plan | 1 |
+| R6 | Runs on Windows, macOS and Linux | 2 |
+| R7 | Runs on a Raspberry Pi and serves the home network | 2 |
+| R8 | Usable without a terminal | 3 |
+| R9 | Simple installation, reader included | 4 |
+| R10 | Public open source project on GitHub | 5 |
+
+**Out of scope:** updating single articles, editing, article history, phone apps
+(phones can read over the home network), background or automatic updates,
+storing passwords or personal records, and app languages other than English.
+Wikipedia and other content can be in any language Kiwix offers.
+
+## Architecture
+
+    ReadyShelf (one Go program, standard library only)
+      catalog.go    Kiwix catalog: what exists, sizes, versions
+      download.go   mirrors, resume, SHA-256 verification
+      library.go    library.json, locking, replacing and deleting files
+      server.go     runs kiwix-serve and restarts it when the library changes
+      setup.go      first-run questions
+      resources.go  curated emergency list
+      checklist.go  advice summary, official PDF, household plan (plan.html)
+      main.go       commands and launch flow
+            |
+            +-- kiwix-serve (separate Kiwix program) shows ZIM files in a browser
+
+**Data sources**
+
+- Catalog: `https://opds.library.kiwix.org/catalog/v2/entries?count=-1`
+- Per file: its URL plus `.meta4` gives the size, SHA-256 and mirrors.
+- A file's identity is catalog name plus edition. Its version is the date in the
+  file name; a later date is newer.
+
+**Library folder** (default `~/ReadyShelf`): the ZIM files, `library.json`,
+`.part` files for unfinished downloads, `.lock`, the checklist PDF and the plan.
+
+**Behaviour that must not regress**
+
+- Downloads go to `.part`, resume by range request, and are renamed only after
+  the checksum matches. HTTPS only.
+- File names from the network must match a strict pattern before use as paths.
+- Only one process changes the library at a time.
+- On Windows an open file cannot be deleted: record it as obsolete, retry, and
+  clean up later.
+- Bookmarks keep working after an update (`--nodatealiases`).
+- Reading is limited to this computer unless the user chooses `--lan`.
+
+## Phases
+
+A phase is finished when every exit item is checked. Do not start the next
+phase's features early.
+
+### Phase 1: Command-line core (current)
+
+- [x] Languages, editions, resources, world or area map, checklist and plan
+- [x] Resume, verification, mirror fallback, free-space check
+- [x] Update prompt at launch; a real update tested while the library was open
+- [x] Automated tests; builds for Windows, macOS, Linux and Raspberry Pi
+- [x] A real offline map opens and displays in the reader (Malta map,
+      `kiwix-serve` 3.5.0, no internet requests)
+- [ ] Code is on GitHub and its tests pass there on Linux, Windows and macOS
+
+### Phase 2: Proven on every system
+
+- [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
+      a real Raspberry Pi. Automate what CI can; list the rest as manual checks.
+- [ ] Pi: starts at boot, reachable by phone over the home network, survives
+      power loss during a download
+- [ ] `readyshelf verify`: re-check installed files for damage. This needs the
+      checksum saved in `library.json` at install time.
+- [ ] Low-space option: delete the old file first, only after a clear warning
+- [ ] Clear message when a drive cannot hold files over 4 GB (FAT32)
+- [ ] Find the oldest `kiwix-serve` version that shows maps correctly, and check
+      for it
+
+### Phase 3: Browser interface
+
+ReadyShelf serves its own pages, so one interface works on every system and on a
+Pi without a screen. No separate desktop toolkit.
+
+- [ ] Home page: installed items, search, update notices, checklist and plan
+- [ ] Setup, add and remove pages with sizes, free space and live progress
+- [ ] `kiwix-serve` runs on a private port behind ReadyShelf, on one address
+- [ ] No external fonts, scripts or images; works with the internet off
+- [ ] Keyboard and screen-reader accessible; usable on a phone
+
+Security, required before any page can change the library:
+
+- [ ] Changes are allowed only from the same computer by default. Other devices
+      can read only.
+- [ ] Managing a Pi from another device needs a password set on the Pi
+- [ ] Reject requests with an unexpected Host or Origin, and require a token for
+      every change
+- [ ] ReadyShelf's pages are protected from scripts inside downloaded content,
+      which shares the address
+
+### Phase 4: Installers
+
+- [ ] Windows installer, macOS app, Linux packages, Raspberry Pi package
+- [ ] Reader included, meeting the terms of Kiwix's GPL licence
+- [ ] Release builds from CI with checksums
+- [ ] Decide on code signing. Windows and Apple certificates cost money, so this
+      needs the owner's approval.
+
+### Phase 5: Public release
+
+- [ ] Version 1.0, user guide, contributor guide, security contact
+- [ ] Review every suggested resource: working, current, correctly described
+- [ ] Look for official Canadian resources to include, with permission to share
+- [ ] Final name check and licence confirmation by the owner
+
+## Working rules
+
+- English for code, documentation and the app.
+- Go standard library only, unless this document records why not.
+- Every change passes `go vet ./...` and `go test ./...`. Every bug fix gets a
+  test.
+- Tests use the fake Kiwix server in `app_test.go`, never the real one. For live
+  checks use tiny files, such as Cree Wikipedia (`cr`, 0.2 MB).
+- Report honestly what was tested on real hardware and what was not.
+- One pull request per exit item where practical. Update the checkboxes in it.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Kiwix changes its catalog or stops hosting | Installed files keep working; catalog code stays in one file |
+| Full downloads are very large | Default to editions without images; resume; show sizes first |
+| Medical or safety content is wrong or foreign | Name source and country; reference only, not professional care |
+| Government guidance changes | Link to originals; review the summary every release |
+| Other devices misuse the home network option | Off by default; read only; Phase 3 security items |
+
+## Open questions for the owner
+
+1. Final name. "ReadyShelf" is a working name and has not been trademark checked.
+2. Licence. MIT is in place; confirm before the public release.
+3. Which Raspberry Pi model and drive will be used for testing?
+
+## Decision log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-27 | Use Kiwix files and reader instead of processing Wikipedia dumps | Already rendered, compressed and searchable |
+| 2026-12-27 | Independent app, not a Kiwix feature | Owner wants control |
+| 2026-12-27 | Check at launch, never update automatically | Owner's choice |
+| 2026-12-27 | Go instead of Rust | No ZIM library needed; one file per system, easy Pi builds |
+| 2026-12-27 | Offer a world map in setup | Owner's choice |
+| 2026-12-27 | Link to the Canada.ca kit list instead of downloading it | The site refuses automated downloads |
+| 2026-12-27 | English only for development and the app | Owner's choice |

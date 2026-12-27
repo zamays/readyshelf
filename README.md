@@ -97,6 +97,8 @@ leaves them alone. Run `readyshelf --dir /mnt/library update` when you want them
 
 ## Contributing
 
+The plan and current phase are in [DESIGN.md](DESIGN.md).
+
 Run `go vet ./... && go test ./...` before sending a change. Suggested resources
 are listed in [resources.go](resources.go); additions from official or widely
 reviewed sources are welcome, especially Canadian and French-language ones.
