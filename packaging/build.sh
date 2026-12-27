@@ -8,7 +8,7 @@
 # VERSION sets the version number.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=${VERSION:-0.4.0}
+VERSION=${VERSION:-1.0.0}
 READER=4.0.0
 cache=${READER_CACHE:-dist/cache}
 work=dist/work

@@ -44,5 +44,5 @@
 {{end}}
 
 {{define "choice"}}
-<label class="choice"><input type="checkbox" name="item" value="{{.Key}}"{{if .Installed}} disabled{{end}}> <span>{{.Label}} <span class="small">{{.Size}}{{if .Installed}}, already in your library{{end}}</span></span></label>
+<label class="choice"><input type="checkbox" name="item" value="{{.Key}}"{{if .Installed}} disabled{{end}}> <span>{{.Label}} <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
 {{end}}

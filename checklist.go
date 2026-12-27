@@ -31,6 +31,10 @@ Canada. Read the originals:
   Checklist: ` + checklistPage + `
   Guide:     ` + guidePage + `
 
+Official Canadian sources (open and print them while you are online)
+  Emergency preparedness guide:
+  https://www.getprepared.gc.ca/cnt/rsrcs/pblctns/yprprdnssgd/
+
 ReadyShelf can help with
   [ ] Offline maps: download them, then test them
   [ ] Checking that your devices work with Wi-Fi and mobile data turned off

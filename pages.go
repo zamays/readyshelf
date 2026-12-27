@@ -90,6 +90,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 type choice struct {
 	Key, Label, Size string
 	Installed        bool
+	Version          string
 }
 
 type group struct {
@@ -170,7 +171,9 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 		g := group{Title: t.Title}
 		for _, res := range t.Resources {
 			if b, ok := byKey[bookKey(res.Name, res.Edition)]; ok {
-				g.Choices = append(g.Choices, entry(b, res.About))
+				c := entry(b, res.About)
+				c.Version = b.Version
+				g.Choices = append(g.Choices, c)
 			}
 		}
 		if len(g.Choices) > 0 {

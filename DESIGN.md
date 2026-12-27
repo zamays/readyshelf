@@ -169,7 +169,7 @@ script on a content page could not read, frame or change ReadyShelf's pages,
 also with the content security policy switched off; the Andorra map and search
 displayed; stopping and re-offering a download worked; no outside requests.
 
-### Phase 4: Installers (current)
+### Phase 4: Installers
 
 - [x] Windows installer, macOS app, Linux packages, Raspberry Pi package.
       CI installs and uses each one (32-bit Pi under emulation).
@@ -184,7 +184,7 @@ displayed; stopping and re-offering a download worked; no outside requests.
 - [x] Decide on code signing: unsigned for now (owner, 2026-12-27). Windows and
       macOS warn when the app is opened. Look again before the public release.
 
-### Phase 5: Public release
+### Phase 5: Public release (current)
 
 - [ ] Version 1.0, user guide, contributor guide, security contact
 - [ ] Ask Kiwix to confirm the reader's source list is complete

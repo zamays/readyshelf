@@ -27,6 +27,8 @@ The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
 ## Getting started
 
+Read the [user guide](docs/GUIDE.md).
+
 Installers for Windows, macOS, Linux and Raspberry Pi include everything; see
 [INSTALL.md](docs/INSTALL.md). No release has been published yet.
 
@@ -113,7 +115,8 @@ It never updates by itself. Updates are offered on the home page, or run
 
 ## Contributing
 
-The plan and current phase are in [DESIGN.md](DESIGN.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a
+security problem.
 
 Run `go vet ./... && go test ./...` before sending a change. Suggested resources
 are listed in [resources.go](resources.go); additions from official or widely

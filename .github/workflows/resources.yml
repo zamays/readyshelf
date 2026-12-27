@@ -1,0 +1,17 @@
+# Checks that the suggested downloads are still offered. Run it before every
+# release, from the Actions tab.
+name: Resources
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: [resources.go, scripts/check-resources.sh, .github/workflows/resources.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-resources.sh

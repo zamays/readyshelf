@@ -320,7 +320,7 @@ func TestSummaryKeepsEveryLine(t *testing.T) {
 			headings++
 		}
 	}
-	if items != strings.Count(checklistSummary, "[ ] ") || headings != 10 {
+	if items != strings.Count(checklistSummary, "[ ] ") || headings != 11 {
 		t.Errorf("%d items, %d headings", items, headings)
 	}
 }
