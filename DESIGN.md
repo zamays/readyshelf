@@ -110,7 +110,7 @@ owner. Items marked **(GitHub)** need its automated checks.
 
 ### Phase 2: Proven on every system
 
-- [ ] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
+- [x] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
 - [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
       a real Raspberry Pi. Automate what CI can; list the rest as manual checks.
 - [ ] Pi: starts at boot, reachable by phone over the home network, survives
