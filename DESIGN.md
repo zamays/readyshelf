@@ -186,10 +186,23 @@ displayed; stopping and re-offering a download worked; no outside requests.
 
 ### Phase 5: Public release (current)
 
-- [ ] Version 1.0, user guide, contributor guide, security contact
+- [x] User guide ([docs/GUIDE.md](docs/GUIDE.md)), contributor guide
+      (CONTRIBUTING.md) and security contact (SECURITY.md)
+- [ ] The owner turns on "Private vulnerability reporting" on GitHub, which
+      SECURITY.md relies on
+- [ ] Version 1.0 released. The version number is set; the owner publishes.
 - [ ] Ask Kiwix to confirm the reader's source list is complete
-- [ ] Review every suggested resource: working, current, correctly described
-- [ ] Look for official Canadian resources to include, with permission to share
+      ([docs/ASK-KIWIX.md](docs/ASK-KIWIX.md))
+- [x] Review every suggested resource: working, current, correctly described.
+      On 2026-12-27 all 16 (with the world map) were in the catalog, had a
+      checksum and started downloading (`scripts/check-resources.sh`). Five
+      were opened and read; the others were checked by catalog entry only.
+      Oldest: MedlinePlus (2025-01) and the document collections (2024-2025),
+      whose documents can be decades old. No medical review of the content.
+- [x] Look for official Canadian resources to include, with permission to share.
+      None are in the Kiwix catalog. Canada.ca allows non-commercial copying but
+      not changes, and refuses automated downloads, so ReadyShelf links to the
+      official guides and bundles none.
 - [ ] Final name check and licence confirmation by the owner
 
 ## Working rules
@@ -246,3 +259,4 @@ displayed; stopping and re-offering a download worked; no outside requests.
 | 2026-12-27 | Publish the reader's source beside the installers | The simplest way to meet the GPL |
 | 2026-12-27 | Close button on the home page; no console or Dock window on Mac and Linux | Usable without a terminal |
 | 2026-12-27 | Installers stay unsigned for now | Owner's choice; certificates cost money |
+| 2026-12-27 | Link to Canadian official guides; do not bundle them | Stays current and within their terms |
