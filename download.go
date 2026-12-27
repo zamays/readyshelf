@@ -105,7 +105,8 @@ func (a *App) download(ctx context.Context, b Book, size int64, want string, mir
 	}
 	if free, ok := a.freeSpace(a.dir); ok && free < size-done {
 		if done == 0 {
-			os.Remove(part) // do not leave an empty file behind
+			f.Close() // Windows cannot delete an open file
+			os.Remove(part)
 		}
 		return fmt.Errorf("not enough space in %s: %s needed, %s free", a.dir, humanSize(size-done), humanSize(free))
 	}

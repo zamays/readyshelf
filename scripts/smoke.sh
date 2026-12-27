@@ -18,7 +18,13 @@ case $platform in win-*) exe=readyshelf.exe; ext=zip ;; esac
 (cd "$root" && go build -o "$work/$exe" .)
 curl -fsSL --retry 3 -o "$work/reader.$ext" \
 	"https://download.kiwix.org/release/kiwix-tools/kiwix-tools_$platform-$reader.$ext"
-if [ $ext = zip ]; then unzip -q "$work/reader.zip" -d "$work"; else tar xzf "$work/reader.tar.gz" -C "$work"; fi
+if [ $ext != zip ]; then
+	tar xzf "$work/reader.tar.gz" -C "$work"
+elif command -v unzip >/dev/null; then
+	unzip -q "$work/reader.zip" -d "$work"
+else # Git Bash on Windows may have only 7-Zip
+	7z x -y -o"$work" "$work/reader.zip" >/dev/null
+fi
 rs="$work/$exe"
 
 stop() {
