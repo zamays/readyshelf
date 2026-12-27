@@ -114,8 +114,11 @@ owner. Items marked **(GitHub)** need its automated checks.
 - [x] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
 - [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
       a real Raspberry Pi. Automate what CI can; list the rest as manual checks.
-- [ ] Pi: starts at boot, reachable by phone over the home network, survives
-      power loss during a download
+      Done on 2026-12-27 by the live test on Windows, both Macs, Linux x86_64
+      and Linux ARM64 (setup questions are covered by unit tests only). A real
+      Pi is still to do: [docs/TESTING.md](docs/TESTING.md).
+- [ ] *(deferred, needs hardware)* Pi: starts at boot, reachable by phone over
+      the home network, survives power loss during a download
 - [x] `readyshelf verify`: re-check installed files against the checksum saved
       at install, and offer to repair
 - [x] Low-space option: delete the old file first, only after a clear warning
