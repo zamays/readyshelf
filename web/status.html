@@ -1,0 +1,25 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{if not .Title}}<p>Nothing is running.</p>{{else}}
+<div id="job" data-running="{{.Running}}">
+  <h2 role="status">{{.Title}}: {{if .Running}}in progress{{else if .Error}}not finished{{else}}done{{end}}</h2>
+  {{if .Running}}
+  <progress id="bar" max="100" aria-label="Current download">working</progress>
+  <p id="amount" class="small"></p>
+  <form method="post" action="/stop"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Stop</button></form>
+  {{end}}
+  {{if .Error}}<p class="notice warn">{{.Error}}</p>{{end}}
+  <ul id="log" class="log">{{range .Log}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{if .Damaged}}
+<form method="post" action="/repair">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <p class="warn">Damaged or missing:</p>
+  <ul>{{range .Damaged}}<li>{{.}}<input type="hidden" name="item" value="{{.}}"></li>{{end}}</ul>
+  <button>Download them again</button>
+</form>
+{{end}}
+{{end}}
+<p><a href="/">Back to your library</a></p>
+{{end}}
+{{end}}

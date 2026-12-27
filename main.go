@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -29,8 +30,8 @@ const usage = `ReadyShelf: Wikipedia and emergency references that work offline
 
 Usage: readyshelf [command]
 
-  (no command)        Open your library. The first time, choose what to download.
-                      Checks for newer versions and asks before updating.
+  (no command)        Open ReadyShelf in your web browser, to read and to add,
+                      update or remove items. Nothing changes without a yes.
   setup               Choose Wikipedia languages, maps and emergency resources
   languages           List Wikipedia languages with sizes
   search WORDS        Search everything Kiwix offers
@@ -41,13 +42,15 @@ Usage: readyshelf [command]
   verify [NAME...]    Check installed files for damage
   installed           List installed items
   plan                Save a blank household plan to print and fill in
+  password [off]      Set or remove the password for managing this library
+                      from other devices (used with --lan)
   checklist           Show a summary of Canada's digital disruption advice
                       (add --save to keep the official PDF offline)
 
 Options:
   --dir PATH          Library folder (or set READYSHELF_DIR)
   --edition NAME      maxi (images), nopic (no images) or mini (introductions)
-  --port N            Port for reading, default 8090
+  --port N            Port for ReadyShelf, default 8090 (content uses N+1)
   --lan               Let other devices on your network read the library
   --no-browser        Do not open a browser
   --save              With checklist: download the official PDF
@@ -63,8 +66,12 @@ type App struct {
 	out           io.Writer
 	retryDelay    time.Duration
 	deleteRetries int
-	freeSpace     func(dir string) (int64, bool)
-	isFAT32       func(dir string) bool
+	onProgress    func(done, total int64)
+	// deleteFirst lists items whose old copy the user agreed, on a web page,
+	// to delete before downloading.
+	deleteFirst map[string]bool
+	freeSpace   func(dir string) (int64, bool)
+	isFAT32     func(dir string) bool
 }
 
 // input reads lines without blocking cancellation.
@@ -162,7 +169,7 @@ func run(ctx context.Context, argv []string) error {
 		command, args = args[0], args[1:]
 	}
 	switch command {
-	case "", "setup", "install", "update", "verify":
+	case "", "setup", "install", "update", "verify", "password":
 		a.in = newInput(os.Stdin)
 	}
 	needNames := func() error {
@@ -214,6 +221,8 @@ func run(ctx context.Context, argv []string) error {
 		return nil
 	case "plan":
 		return a.savePlan()
+	case "password":
+		return a.passwordCommand(ctx, args)
 	case "help":
 		fmt.Fprint(a.out, usage)
 		return nil
@@ -221,141 +230,44 @@ func run(ctx context.Context, argv []string) error {
 	return fmt.Errorf("unknown command %q; run \"readyshelf help\"", command)
 }
 
-// open is what a plain "readyshelf" does.
+// open is what a plain "readyshelf" does: serve the pages and the library.
+// Every question is asked in the browser; nothing changes without a yes there.
 func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	reader, err := findReader()
 	if err != nil {
 		return err
 	}
-	if w := readerWarning(ctx, reader); w != "" {
-		fmt.Fprintln(a.out, w)
+	warning := readerWarning(ctx, reader)
+	if warning != "" {
+		fmt.Fprintln(a.out, warning)
 	}
 	l, err := a.LoadLibrary()
 	if err != nil {
 		return err
-	}
-	if len(l.Pending) > 0 {
-		if err := a.offerPending(ctx, l.Pending); err != nil && ctx.Err() != nil {
-			return err
-		} else if err != nil {
-			fmt.Fprintln(a.out, err)
-		}
-		if l, err = a.LoadLibrary(); err != nil {
-			return err
-		}
-	}
-	if len(l.Books) == 0 {
-		if err := a.setup(ctx); err != nil {
-			if errors.Is(err, errNoInput) {
-				return errors.New("the library is empty; run \"readyshelf setup\" first")
-			}
-			return err
-		}
-		if l, err = a.LoadLibrary(); err != nil {
-			return err
-		}
-		if len(l.Books) == 0 {
-			return nil
-		}
 	}
 	for _, b := range l.Books {
 		if _, err := os.Stat(a.path(filepath.Base(b.File))); err != nil {
 			fmt.Fprintf(a.out, "Warning: %s is missing from %s\n", b.File, a.dir)
 		}
 	}
-	if err := checkPortFree(port, lan); err != nil {
-		return err
-	}
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	served := make(chan error, 1)
-	go func() { served <- a.serve(ctx, reader, port, lan); cancel() }()
-
-	if waitUntilUp(ctx, port) {
-		url := fmt.Sprintf("http://localhost:%d/", port)
+	s := newWeb(a, port, port+1, lan)
+	s.warning = warning
+	return s.run(ctx, reader, func(url string) {
 		fmt.Fprintf(a.out, "Your library is open at %s\n", url)
 		if lan {
 			for _, u := range lanAddresses(port) {
 				fmt.Fprintf(a.out, "On other devices: %s\n", u)
 			}
+			if _, ok := a.loadPassword(); !ok {
+				fmt.Fprintln(a.out, "Other devices can read only. To manage from them, run \"readyshelf password\".")
+			}
 		}
 		if browser {
 			openBrowser(url)
 		}
-		a.offerUpdates(ctx)
-		if ctx.Err() == nil {
-			fmt.Fprintln(a.out, "Press Ctrl+C to close the library.")
-		}
-	} else {
-		cancel()
-	}
-	return <-served
-}
-
-// offerPending asks about downloads that were chosen but interrupted.
-func (a *App) offerPending(ctx context.Context, keys []string) error {
-	fmt.Fprintf(a.out, "These downloads did not finish:\n  %s\n", strings.Join(keys, "\n  "))
-	answer, err := a.ask(ctx, "[c]ontinue them, [n]ot now, [f]orget them: ")
-	if errors.Is(err, errNoInput) {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	switch strings.ToLower(answer) {
-	case "c", "continue":
-		books, err := a.FetchCatalog(ctx)
-		if err != nil {
-			return fmt.Errorf("could not continue the downloads now: %w", err)
-		}
-		var found []Book
-		for _, b := range books {
-			if slices.Contains(keys, b.Key()) {
-				found = append(found, b)
-			}
-		}
-		if len(found) < len(keys) {
-			fmt.Fprintln(a.out, "Kiwix no longer offers some of them; those are skipped.")
-		}
-		return a.installAll(ctx, found)
-	case "f", "forget":
-		return a.changeLibrary(func(l *Library) {
-			for _, k := range keys {
-				l.dropPending(k)
-				a.removeParts(k)
-			}
-		})
-	}
-	return nil
-}
-
-// offerUpdates checks at launch and changes nothing without a clear yes. Being
-// offline is normal for this app, so failures are only mentioned.
-func (a *App) offerUpdates(ctx context.Context) {
-	updates, err := a.check(ctx)
-	if err != nil {
-		return
-	}
-	for _, u := range updates {
-		if u.Skipped {
-			continue
-		}
-		answer, err := a.ask(ctx, fmt.Sprintf("Update %s to %s? This downloads %s. [u]pdate, [n]ot now, [s]kip this version: ",
-			u.Old.Key(), u.New.Version, humanSize(u.New.Size)))
-		if err != nil {
-			return
-		}
-		switch strings.ToLower(answer) {
-		case "u", "update":
-			if err := a.install(ctx, u.New); err != nil {
-				fmt.Fprintln(a.out, "Not updated:", err)
-			}
-		case "s", "skip":
-			if err := a.skip(u); err != nil {
-				fmt.Fprintln(a.out, "Could not save that choice:", err)
-			}
-		}
-	}
+		fmt.Fprintln(a.out, "Press Ctrl+C to close ReadyShelf.")
+	})
 }
 
 func (a *App) skip(u Update) error {
@@ -373,9 +285,15 @@ func (a *App) check(ctx context.Context) ([]Update, error) {
 	}
 	books, err := a.FetchCatalog(ctx)
 	if err != nil {
-		fmt.Fprintln(a.out, "Could not check for newer versions. Your library still works offline.")
+		fmt.Fprintln(a.out, offlineNote)
 		return nil, err
 	}
+	return a.reportUpdates(l, books), nil
+}
+
+const offlineNote = "Could not check for newer versions. Your library still works offline."
+
+func (a *App) reportUpdates(l *Library, books []Book) []Update {
 	updates, missing := findUpdates(l, books)
 	for _, u := range updates {
 		note := ""
@@ -390,7 +308,7 @@ func (a *App) check(ctx context.Context) ([]Update, error) {
 	if len(updates) == 0 {
 		fmt.Fprintln(a.out, "No newer versions available.")
 	}
-	return updates, nil
+	return updates
 }
 
 // install downloads a book, then replaces any older version of it. The old
@@ -437,7 +355,7 @@ func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 		if err := a.download(ctx, b, size, sum, mirrors); err != nil {
 			return err
 		}
-		now := Installed{Name: b.Name, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum}
+		now := Installed{Name: b.Name, Title: b.Title, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum}
 		oldFile := ""
 		if old != nil {
 			oldFile, *old = old.File, now
@@ -469,16 +387,19 @@ func (a *App) makeRoom(ctx context.Context, l *Library, old Installed, b Book, s
 		oldSize = st.Size()
 	}
 	need := size - have
-	if free >= need || free+oldSize < need || a.in == nil {
+	agreed := a.deleteFirst[b.Key()]
+	if free >= need || free+oldSize < need || a.in == nil && !agreed {
 		return false, nil // enough room, or deleting would not help
 	}
 	fmt.Fprintf(a.out, "\nThere is not room to keep both copies of %s.\nWARNING: if you delete the old copy (%s) first and the download fails or you\nlose the internet, you will NOT have %s until a download finishes.\n", b.Key(), old.Version, b.Key())
-	yes, err := a.confirm(ctx, "Delete the old copy first?")
-	if errors.Is(err, errNoInput) {
-		return false, nil
-	}
-	if err != nil || !yes {
-		return false, err
+	if !agreed {
+		yes, err := a.confirm(ctx, "Delete the old copy first?")
+		if errors.Is(err, errNoInput) {
+			return false, nil
+		}
+		if err != nil || !yes {
+			return false, err
+		}
 	}
 	// Remember the download before deleting, so it is offered again if it fails.
 	l.Books = slices.DeleteFunc(l.Books, func(x Installed) bool { return x.Key() == old.Key() })
@@ -665,4 +586,50 @@ func (a *App) search(ctx context.Context, words []string) error {
 		}
 	}
 	return nil
+}
+
+func (a *App) passwordCommand(ctx context.Context, args []string) error {
+	if len(args) == 1 && args[0] == "off" {
+		if err := a.removePassword(); err != nil {
+			return err
+		}
+		fmt.Fprintln(a.out, "Password removed. Other devices can now only read.")
+		return nil
+	}
+	if len(args) > 0 {
+		return errors.New("run \"readyshelf password\" and type the password when asked, or \"readyshelf password off\"")
+	}
+	restore := hideTyping()
+	defer restore()
+	first, err := a.ask(ctx, "New password (8 characters or more): ")
+	if err != nil {
+		return err
+	}
+	again, err := a.ask(ctx, "\nType it again: ")
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(a.out)
+	if first != again {
+		return errors.New("the two did not match; nothing changed")
+	}
+	if err := a.setPassword(first); err != nil {
+		return err
+	}
+	fmt.Fprintln(a.out, "Password saved. It protects managing from other devices; this computer does not need it.")
+	return nil
+}
+
+// hideTyping stops the terminal showing a password, where "stty" exists. On
+// Windows the password stays visible while typed.
+func hideTyping() (restore func()) {
+	stty := func(arg string) error {
+		c := exec.Command("stty", arg)
+		c.Stdin = os.Stdin
+		return c.Run()
+	}
+	if runtime.GOOS == "windows" || stty("-echo") != nil {
+		return func() {}
+	}
+	return func() { stty("echo") }
 }

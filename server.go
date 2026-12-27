@@ -97,49 +97,46 @@ func (a *App) installedFiles() ([]string, error) {
 	return files, nil
 }
 
-// serve runs kiwix-serve until ctx ends, restarting it when the library
-// changes, including when another readyshelf command changes it.
-func (a *App) serve(ctx context.Context, reader string, port int, lan bool) error {
+// serve runs kiwix-serve on a private port until ctx ends, restarting it when
+// the library changes, including when another readyshelf command changes it.
+// A reader that fails is reported and tried again after the next change, so
+// the pages stay usable to remove or repair the cause.
+func (a *App) serve(ctx context.Context, reader string, port int, report func(error)) {
 	for ctx.Err() == nil {
 		files, err := a.installedFiles()
-		if err != nil {
-			return err
-		}
-		if len(files) == 0 {
+		if err != nil || len(files) == 0 {
+			report(err)
 			a.waitForChange(ctx, files)
 			continue
 		}
 		// --nodatealiases keeps bookmarks working after an update.
-		args := []string{"--nodatealiases", "--port", strconv.Itoa(port)}
-		if !lan {
-			args = append(args, "--address", "127.0.0.1")
-		}
+		args := []string{"--nodatealiases", "--address", "127.0.0.1", "--port", strconv.Itoa(port)}
 		runCtx, stop := context.WithCancel(ctx)
 		cmd := exec.CommandContext(runCtx, reader, append(args, files...)...)
 		var errOut bytes.Buffer
 		cmd.Stderr = &errOut
-		if err := cmd.Start(); err != nil {
-			stop()
-			return fmt.Errorf("could not start %s: %w", reader, err)
-		}
-		exited := make(chan error, 1)
-		go func() { exited <- cmd.Wait() }()
 		changed := make(chan struct{})
 		go func() { a.waitForChange(runCtx, files); close(changed) }()
 
+		report(nil)
+		exited := make(chan error, 1)
+		if err := cmd.Start(); err != nil {
+			exited <- err
+		} else {
+			go func() { exited <- cmd.Wait() }()
+		}
 		select {
 		case err := <-exited:
-			stop()
-			if ctx.Err() != nil {
-				return nil
+			if ctx.Err() == nil {
+				report(fmt.Errorf("the reader stopped (%v): %s", err, strings.TrimSpace(errOut.String())))
+				<-changed
 			}
-			return fmt.Errorf("kiwix-serve stopped (%v): %s", err, strings.TrimSpace(errOut.String()))
+			stop()
 		case <-changed:
 			stop()
 			<-exited
 		}
 	}
-	return nil
 }
 
 func (a *App) waitForChange(ctx context.Context, current []string) {
@@ -156,28 +153,26 @@ func (a *App) waitForChange(ctx context.Context, current []string) {
 	}
 }
 
-func checkPortFree(port int, lan bool) error {
+func listen(port int, lan bool) (net.Listener, error) {
 	host := "127.0.0.1"
 	if lan {
 		host = ""
 	}
 	l, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
-		return fmt.Errorf("port %d is already in use; is ReadyShelf already running? Otherwise choose another with --port", port)
+		return nil, fmt.Errorf("port %d is already in use; is ReadyShelf already running? Otherwise choose another with --port", port)
 	}
-	return l.Close()
+	return l, nil
 }
 
-func waitUntilUp(ctx context.Context, port int) bool {
-	for i := 0; i < 100 && ctx.Err() == nil; i++ {
-		c, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), time.Second)
-		if err == nil {
-			c.Close()
-			return true
-		}
-		time.Sleep(200 * time.Millisecond)
+// freePort picks an unused port for the reader.
+func freePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
 	}
-	return false
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
 // lanAddresses lists where other devices on the network can reach us.

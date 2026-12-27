@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -185,46 +186,6 @@ func TestMirrorIgnoringRangeIsNotAppended(t *testing.T) {
 	}
 }
 
-// launch simulates the update prompt shown when the app opens.
-func launch(a *App, answers string) {
-	a.in = newInput(strings.NewReader(answers))
-	a.offerUpdates(ctx)
-}
-
-func TestLaunchOnlyUpdatesWhenTold(t *testing.T) {
-	for _, tc := range []struct {
-		answer  string
-		updated bool
-		asks    int // prompts over two launches
-	}{{"", false, 2}, {"\n", false, 2}, {"n\n", false, 2}, {"s\n", false, 1}, {"u\n", true, 1}} {
-		t.Run(fmt.Sprintf("%q", tc.answer), func(t *testing.T) {
-			f, a, out := newFake(t, version1())
-			must(t, a.installNames(ctx, []string{"en"}, ""))
-			f.items = []item{version2()}
-			launch(a, tc.answer)
-			launch(a, "")
-			want := version1()
-			if tc.updated {
-				want = version2()
-			}
-			wantFiles(t, a, map[string][]byte{want.file(): want.data})
-			if got := strings.Count(out.String(), "[u]pdate"); got != tc.asks {
-				t.Errorf("asked %d times, want %d", got, tc.asks)
-			}
-		})
-	}
-}
-
-func TestLaunchOffline(t *testing.T) {
-	f, a, out := newFake(t, version1())
-	must(t, a.installNames(ctx, []string{"en"}, ""))
-	f.Close()
-	launch(a, "u\n")
-	if !strings.Contains(out.String(), "still works offline") {
-		t.Error("no offline message")
-	}
-}
-
 func TestSetup(t *testing.T) {
 	en := version1()
 	water := item{"zimgit-water_en", "", "2024-08", "Water", []byte("water")}
@@ -324,7 +285,7 @@ func TestReaderNear(t *testing.T) {
 func TestInterruptedSetupIsOffered(t *testing.T) {
 	en := version2()
 	water := item{"zimgit-water_en", "", "2024-08", "Water", []byte("water")}
-	for answer, wantPending := range map[string]int{"c\n": 0, "n\n": 1, "": 1, "f\n": 0} {
+	for answer, wantPending := range map[string]int{"continue": 0, "not now": 1, "forget": 0} {
 		t.Run(fmt.Sprintf("%q", answer), func(t *testing.T) {
 			f, a, _ := newFake(t, water, en)
 			stopCtx, stop := context.WithCancel(ctx)
@@ -350,8 +311,17 @@ func TestInterruptedSetupIsOffered(t *testing.T) {
 			if fmt.Sprint(l.Pending) != "[wikipedia_en_all_nopic]" || len(l.Books) != 1 {
 				t.Fatalf("after interruption: %+v", l)
 			}
-			a.in = newInput(strings.NewReader(answer))
-			must(t, a.offerPending(ctx, l.Pending))
+			w := newWeb(a, 8090, 8091, false)
+			switch answer {
+			case "continue":
+				w.submit(t, "/download", url.Values{"item": l.Pending})
+			case "forget":
+				w.submit(t, "/forget", url.Values{"item": l.Pending})
+			default:
+				if page := w.page(t, "/"); !strings.Contains(page, "did not finish") {
+					t.Error("the unfinished download is not offered")
+				}
+			}
 			l, err = a.LoadLibrary()
 			must(t, err)
 			if len(l.Pending) != wantPending {
@@ -359,9 +329,9 @@ func TestInterruptedSetupIsOffered(t *testing.T) {
 			}
 			want := map[string][]byte{water.file(): water.data}
 			switch answer {
-			case "c\n":
+			case "continue":
 				want[en.file()] = en.data
-			case "n\n", "":
+			case "not now":
 				want[en.file()+".part"] = en.data[:500000]
 			}
 			wantFiles(t, a, want)

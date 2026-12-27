@@ -1,0 +1,369 @@
+package main
+
+// ReadyShelf's own pages. Reading them is open to anyone who can connect;
+// anything that changes the library goes through guard.
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"sync"
+	"time"
+)
+
+//go:embed web
+var webFiles embed.FS
+
+var pages = func() map[string]*template.Template {
+	funcs := template.FuncMap{"size": humanSize}
+	m := map[string]*template.Template{}
+	for _, name := range []string{"home", "add", "review", "remove", "status", "signin", "checklist", "message"} {
+		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
+	}
+	return m
+}()
+
+const catalogLife = time.Hour
+
+type web struct {
+	a                             *App
+	ctx                           context.Context // ends when ReadyShelf closes
+	port, contentPort, readerPort int
+	lan                           bool
+	guard                         *guard
+	jobs                          jobs
+	warning                       string // about the reader program
+
+	mu          sync.Mutex
+	books       []Book
+	languages   map[string]string
+	fetched     time.Time
+	offline     bool
+	dismissed   map[string]bool // updates answered "not now"
+	readerError string
+
+	fetch sync.Mutex // one catalog download at a time
+}
+
+func newWeb(a *App, port, contentPort int, lan bool) *web {
+	return &web{a: a, ctx: context.Background(), port: port, contentPort: contentPort, lan: lan,
+		guard: newGuard(a, port), dismissed: map[string]bool{}}
+}
+
+// run serves until ctx ends. ready is called once both ports are open.
+func (s *web) run(ctx context.Context, reader string, ready func(url string)) error {
+	ui, err := listen(s.port, s.lan)
+	if err != nil {
+		return err
+	}
+	defer ui.Close()
+	content, err := listen(s.contentPort, s.lan)
+	if err != nil {
+		return err
+	}
+	defer content.Close()
+	if s.readerPort, err = freePort(); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	s.ctx = ctx
+
+	var wg sync.WaitGroup
+	servers := []*http.Server{
+		{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second},
+		{Handler: s.contentHandler(), ReadHeaderTimeout: 10 * time.Second},
+	}
+	failed := make(chan error, len(servers))
+	for i, l := range []net.Listener{ui, content} {
+		go func() { failed <- servers[i].Serve(l) }()
+	}
+	wg.Add(1)
+	go func() { defer wg.Done(); s.a.serve(ctx, reader, s.readerPort, s.reportReader) }()
+
+	ready(fmt.Sprintf("http://localhost:%d/", s.port))
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		books, err := s.catalog(ctx, false)
+		l, lerr := s.a.LoadLibrary()
+		switch {
+		case ctx.Err() != nil || lerr != nil || len(l.Books) == 0:
+		case err != nil:
+			fmt.Fprintln(s.a.out, offlineNote)
+		default:
+			s.a.reportUpdates(l, books)
+		}
+	}()
+
+	select {
+	case <-ctx.Done():
+		err = nil
+	case err = <-failed:
+	}
+	cancel()
+	shutdown, stop := context.WithTimeout(context.Background(), 3*time.Second)
+	defer stop()
+	for _, server := range servers {
+		if server.Shutdown(shutdown) != nil {
+			server.Close()
+		}
+	}
+	s.jobs.wg.Wait()
+	wg.Wait()
+	return err
+}
+
+func (s *web) reportReader(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	msg := ""
+	if err != nil {
+		msg = err.Error()
+		fmt.Fprintln(s.a.out, msg)
+	}
+	s.readerError = msg
+}
+
+// catalog returns the list of downloads, fetching it when it is old. Offline,
+// the last list is returned with the error.
+func (s *web) catalog(ctx context.Context, needed bool) ([]Book, error) {
+	s.fetch.Lock()
+	defer s.fetch.Unlock()
+	s.mu.Lock()
+	books, age, offline := s.books, time.Since(s.fetched), s.offline
+	s.mu.Unlock()
+	if books != nil && age < catalogLife {
+		return books, nil
+	}
+	// Pages that only show notices do not wait for the internet again.
+	if !needed && offline {
+		return books, errors.New(offlineNote)
+	}
+	fresh, err := s.a.FetchCatalog(ctx)
+	var names map[string]string
+	if err == nil {
+		names, _ = s.a.FetchLanguageNames(ctx)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err != nil {
+		s.offline = true
+		return books, err
+	}
+	s.books, s.languages, s.fetched, s.offline = fresh, names, time.Now(), false
+	return fresh, nil
+}
+
+// cached is the list already fetched, without waiting for the internet.
+func (s *web) cached() (books []Book, languages map[string]string, offline bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.books, s.languages, s.offline
+}
+
+// label names a download for people who do not know Kiwix's file names.
+func label(name, edition, title string, languages map[string]string, language string) string {
+	b := Book{Name: name}
+	s := title
+	switch {
+	case b.Code() != "":
+		if l := languages[language]; l != "" {
+			s = "Wikipedia: " + l
+		} else {
+			s = "Wikipedia (" + b.Code() + ")"
+		}
+	case name == worldMap:
+		s = "Map of the whole world"
+	case len(name) > len(mapPrefix) && name[:len(mapPrefix)] == mapPrefix:
+		if s == "" {
+			s = name[len(mapPrefix):]
+		}
+		s = "Map: " + s
+	default:
+		for _, t := range topics {
+			for _, r := range t.Resources {
+				if r.Name == name {
+					return r.About
+				}
+			}
+		}
+		if s == "" {
+			s = name
+		}
+	}
+	if edition != "" {
+		s += ", " + editionName(edition)
+	}
+	return s
+}
+
+func (s *web) bookLabel(b Book) string {
+	_, languages, _ := s.cached()
+	return label(b.Name, b.Edition, b.Title, languages, b.Language)
+}
+
+func (s *web) installedLabel(i Installed) string {
+	books, languages, _ := s.cached()
+	for _, b := range books {
+		if b.Key() == i.Key() {
+			return label(b.Name, b.Edition, b.Title, languages, b.Language)
+		}
+	}
+	return label(i.Name, i.Edition, i.Title, nil, "")
+}
+
+// view is what every page is given.
+type view struct {
+	Title     string
+	Manager   bool
+	Local     bool
+	SignedIn  bool
+	CanSignIn bool
+	Token     string
+	Refresh   bool // reload by itself when scripts are off
+	Data      any
+}
+
+func (s *web) contentSecurity(r *http.Request) string {
+	// form-action includes the content address because search redirects there.
+	return "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; " +
+		"form-action 'self' " + s.address(r, s.contentPort) + "; base-uri 'none'; frame-ancestors 'none'"
+}
+
+func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, title string, data any) {
+	v := view{Title: title, Local: local(r), Data: data}
+	v.Token, v.Manager = s.guard.manager(r)
+	v.SignedIn = v.Manager && !v.Local
+	_, v.CanSignIn = s.a.loadPassword()
+	v.CanSignIn = v.CanSignIn && !v.Manager
+	if page == "signin" {
+		v.Token = s.guard.loginToken
+	}
+	if j, ok := data.(jobStatus); ok {
+		v.Refresh = j.Running
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	if err := pages[page].Execute(w, v); err != nil {
+		fmt.Fprintln(s.a.out, err)
+	}
+}
+
+func (s *web) message(w http.ResponseWriter, r *http.Request, status int, title, text string) {
+	s.render(w, r, status, "message", title, text)
+}
+
+func (s *web) handler() http.Handler {
+	mux := http.NewServeMux()
+	static, _ := fs.Sub(webFiles, "web")
+	for _, name := range []string{"style.css", "app.js"} {
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, static, name)
+		})
+	}
+	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /search", s.search)
+	mux.HandleFunc("GET /checklist", func(w http.ResponseWriter, r *http.Request) {
+		_, err := os.Stat(s.a.path(checklistFile))
+		s.render(w, r, 200, "checklist", "Prepare", map[string]any{"Blocks": summaryBlocks(checklistSummary), "PDF": err == nil})
+	})
+	mux.HandleFunc("GET /checklist.pdf", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
+		http.ServeFile(w, r, s.a.path(checklistFile))
+	})
+	mux.HandleFunc("GET /plan", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(planForm)
+	})
+	// Bookmarks from earlier versions, when content was on this port.
+	for _, path := range []string{"GET /viewer", "GET /content/"} {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, s.address(r, s.contentPort)+r.URL.RequestURI(), http.StatusFound)
+		})
+	}
+	mux.HandleFunc("GET /signin", func(w http.ResponseWriter, r *http.Request) {
+		s.render(w, r, 200, "signin", "Sign in", "")
+	})
+	mux.HandleFunc("POST /signin", s.signIn)
+	mux.HandleFunc("GET /add", s.managed(s.add))
+	mux.HandleFunc("GET /review", s.managed(s.review))
+	mux.HandleFunc("GET /remove", s.managed(s.confirmRemove))
+	mux.HandleFunc("GET /status", s.managed(func(w http.ResponseWriter, r *http.Request) {
+		s.render(w, r, 200, "status", "Progress", s.jobs.snapshot())
+	}))
+	mux.HandleFunc("GET /status.json", s.managed(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(s.jobs.snapshot())
+	}))
+	s.changes(mux)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.guard.allowedHost(r, s.port) {
+			http.Error(w, "Open ReadyShelf using localhost or this computer's IP address.", http.StatusMisdirectedRequest)
+			return
+		}
+		h := w.Header()
+		h.Set("Content-Security-Policy", s.contentSecurity(r))
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Cache-Control", "no-store")
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// managed limits a page to people who may change the library.
+func (s *web) managed(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.guard.manager(r); !ok {
+			s.render(w, r, http.StatusForbidden, "signin", "Sign in", "")
+			return
+		}
+		h(w, r)
+	}
+}
+
+// change registers a form. It must come from our own page, from someone who
+// may change the library, and carry that person's token.
+func (s *web) change(mux *http.ServeMux, path string, h http.HandlerFunc) {
+	mux.HandleFunc("POST "+path, func(w http.ResponseWriter, r *http.Request) {
+		token, ok := s.guard.manager(r)
+		if !ok || !sameOrigin(r) || !tokenMatches(r, token) {
+			s.message(w, r, http.StatusForbidden, "Not allowed", "Nothing was changed. Go back to the home page, reload it and try again.")
+			return
+		}
+		h(w, r)
+	})
+}
+
+func (s *web) signIn(w http.ResponseWriter, r *http.Request) {
+	if !sameOrigin(r) || !tokenMatches(r, s.guard.loginToken) {
+		s.message(w, r, http.StatusForbidden, "Not allowed", "Reload the sign-in page and try again.")
+		return
+	}
+	cookie, ok := s.guard.signInWith(r.PostFormValue("password"))
+	if !ok {
+		s.render(w, r, http.StatusForbidden, "signin", "Sign in", "That password is not right.")
+		return
+	}
+	http.SetCookie(w, cookie)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *web) search(w http.ResponseWriter, r *http.Request) {
+	q := url.Values{"books.name": {r.FormValue("book")}, "pattern": {r.FormValue("q")}}
+	http.Redirect(w, r, s.address(r, s.contentPort)+"/search?"+q.Encode(), http.StatusFound)
+}

@@ -1,0 +1,74 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{if .Job.Running}}<p class="notice" role="status">{{.Job.Title}} is in progress. {{if $v.Manager}}<a href="/status">See progress</a>{{end}}</p>{{end}}
+{{if .Warning}}<p class="notice warn">{{.Warning}}</p>{{end}}
+{{if .ReaderError}}<p class="notice warn">The library cannot be opened right now. {{.ReaderError}}</p>{{end}}
+
+{{range .Updates}}
+<section class="notice" aria-label="Update available">
+  <p><strong>{{.Label}}</strong> has a newer version ({{.Version}}, {{.Size}}).</p>
+  {{if $v.Manager}}<div class="actions">
+    <a class="button" href="/review?item={{.Key}}">Update</a>
+    <form method="post" action="/later"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="quiet">Not now</button></form>
+    <form method="post" action="/skip"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="quiet">Skip this version</button></form>
+  </div>{{end}}
+</section>
+{{end}}
+
+{{if and .Pending $v.Manager}}{{range .Pending}}
+<section class="notice" aria-label="Unfinished download">
+  <p>A download did not finish: <strong>{{.}}</strong></p>
+  <div class="actions">
+    <a class="button" href="/review?item={{.}}">Continue</a>
+    <form method="post" action="/forget"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.}}"><button class="quiet">Forget it</button></form>
+  </div>
+</section>
+{{end}}{{end}}
+
+{{if .Searchable}}
+<form class="search" role="search" method="get" action="/search">
+  <label for="q">Search for</label>
+  <input id="q" name="q" type="search" required>
+  <label for="book">in</label>
+  <select id="book" name="book">{{range .Searchable}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select>
+  <button>Search</button>
+</form>
+{{end}}
+
+{{if .Items}}
+<ul class="shelf">
+{{range .Items}}
+  <li>
+    <div>
+      {{if .Missing}}<strong>{{.Label}}</strong> <span class="warn">File is missing</span>
+      {{else}}<a class="open" href="{{.Link}}">{{.Label}}</a>{{end}}
+      <span class="small">{{.Size}}, {{.Version}}</span>
+    </div>
+    {{if $v.Manager}}<a class="small" href="/remove?item={{.Key}}">Remove<span class="hidden"> {{.Label}}</span></a>{{end}}
+  </li>
+{{end}}
+</ul>
+{{else}}
+<p>Your library is empty.</p>
+{{if not $v.Manager}}<p>Add to it from the computer that runs ReadyShelf.</p>{{end}}
+{{end}}
+
+{{if $v.Manager}}
+<div class="actions">
+  <a class="button" href="/add">{{if .Items}}Add more{{else}}Choose what to download{{end}}</a>
+  {{if .Items}}<form method="post" action="/verify"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Check files for damage</button></form>{{end}}
+</div>
+{{end}}
+{{if .Offline}}<p class="small">Could not check for newer versions (no internet?). Everything here still works.</p>{{end}}
+
+<h2>Be prepared</h2>
+<ul>
+  <li><a href="/checklist">What to do before, during and after a disruption</a></li>
+  <li><a href="/plan">Household plan to print</a></li>
+  {{if .PDF}}<li><a href="/checklist.pdf">Official checklist (PDF)</a></li>{{end}}
+</ul>
+
+{{if .Addresses}}<h2>On other devices</h2><ul>{{range .Addresses}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .Dir}}<p class="small">Files are kept in {{.Dir}}</p>{{end}}
+{{end}}
+{{end}}
