@@ -158,7 +158,7 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 		if first(a) != first(b) {
 			return first(a) < first(b)
 		}
-		return byCode[a].Title < byCode[b].Title
+		return strings.ToLower(byCode[a].Title) < strings.ToLower(byCode[b].Title)
 	})
 	for _, c := range codes {
 		d.Languages = append(d.Languages, *byCode[c])

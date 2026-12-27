@@ -365,5 +365,7 @@ func (s *web) signIn(w http.ResponseWriter, r *http.Request) {
 
 func (s *web) search(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{"books.name": {r.FormValue("book")}, "pattern": {r.FormValue("q")}}
-	http.Redirect(w, r, s.address(r, s.contentPort)+"/search?"+q.Encode(), http.StatusFound)
+	// Inside the reader's viewer the results are readable on a phone and have a
+	// toolbar; on their own they are tiny.
+	http.Redirect(w, r, s.address(r, s.contentPort)+"/viewer#search?"+q.Encode(), http.StatusFound)
 }

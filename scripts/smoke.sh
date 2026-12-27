@@ -69,7 +69,9 @@ cat "$work/offline.log"
 grep -q "still works offline" "$work/offline.log" || fail "no offline message"
 curl -fsS -o "$work/home.html" "http://localhost:$port/"
 grep -q "viewer#wikipedia_cr_all_nopic" "$work/home.html" || fail "the home page does not list Wikipedia"
-curl -fsSL -o "$work/search.html" "http://localhost:$port/search?book=wikipedia_cr_all_nopic&q=a"
+to=$(curl -fsS -o /dev/null -w '%{redirect_url}' "http://localhost:$port/search?book=wikipedia_cr_all_nopic&q=a")
+[[ $to == *"/viewer#search?"* ]] || fail "search goes to $to"
+curl -fsS -o "$work/search.html" "http://localhost:$((port + 1))/search?books.name=wikipedia_cr_all_nopic&pattern=a"
 grep -qi "result" "$work/search.html" || fail "search"
 stop
 

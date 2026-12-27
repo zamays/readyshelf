@@ -18,37 +18,29 @@ You need an internet connection for steps 1 and 2.
    Mac: allow it with this command, in this folder:
         xattr -dr com.apple.quarantine .
 
-   For a quick test, answer the questions like this:
-     Wikipedia languages    cr      (Cree, a tiny download)
-     Edition                1
-     Health                 4       (NHS medicines, 15 MB)
-     Water and food         1       (water treatment, 21 MB)
-     Planning, repairs      press Enter to skip each one
-     World map              n       (the world is about 78 GB)
-     Map of one area        Malta, then 1   (131 MB)
-     Checklist and plan     y
-     Start downloading?     y
-   Your browser should then open the library.
+   Your browser should open ReadyShelf. Leave the black window open.
+
+   For a quick test, press "Choose what to download" and tick:
+     Wikipedia           cr, "without images"   (Cree, a tiny download)
+     For an emergency    NHS medicines (15 MB) and water treatment (21 MB)
+     Maps                open "One country or region", then Malta (131 MB)
+     Checklist           leave it ticked
+   Press Review, check the sizes, then Start downloading.
 
 3. TEST IT WITHOUT THE INTERNET
    Turn off Wi-Fi. Open an article, search, and move around the map.
-   Close ReadyShelf with Ctrl+C, then start it again with Wi-Fi still off.
-   It should say it could not check for newer versions, and still open.
+   Close ReadyShelf, then start it again with Wi-Fi still off. It should say it
+   could not check for newer versions, and still open.
 
 4. INTERRUPT A DOWNLOAD (optional)
-   Turn Wi-Fi on. In a terminal type  ./readyshelf install ifixit_en_all
-   After a few seconds press Ctrl+C. Start ReadyShelf again: it should offer to
-   continue. Type f to forget it (it is 4.3 GB).
+   Turn Wi-Fi on. Add "iFixit repair guides" (4.3 GB). After a few seconds
+   press Stop. The home page should offer Continue or Forget it. Forget it.
 
-5. LOOK AT THE HOUSEHOLD PLAN
-   Open the "ReadyShelf" folder in your home folder. The plan and the official
-   checklist are there. See how the plan looks when printed.
+5. CHECK AND REMOVE
+   On the home page press "Check files for damage". Then remove the map.
 
-6. REMOVE SOMETHING
-   In a terminal, in this folder (on Windows leave out the ./):
-     ./readyshelf installed
-     ./readyshelf verify          (checks your files for damage)
-     ./readyshelf remove maps_en_malta
+6. LOOK AT THE HOUSEHOLD PLAN
+   On the home page open "Household plan to print". See how it looks printed.
 
 PLEASE REPORT
    Your system, the step that went wrong, and the exact message or a photo.
