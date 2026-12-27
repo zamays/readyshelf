@@ -111,7 +111,7 @@ func (a *App) download(ctx context.Context, b Book, size int64, want string, mir
 		return fmt.Errorf("not enough space in %s: %s needed, %s free", a.dir, humanSize(size-done), humanSize(free))
 	}
 
-	p := &progress{out: a.out, total: size, started: time.Now(), first: done}
+	p := &progress{out: a.out, report: a.onProgress, total: size, started: time.Now(), first: done}
 	failures := 0
 	for turn := 0; done < size; turn++ {
 		mirror := mirrors[turn%len(mirrors)]
@@ -216,12 +216,17 @@ func (a *App) fetchFrom(ctx context.Context, mirror string, f *os.File, sum hash
 
 type progress struct {
 	out          io.Writer
+	report       func(done, total int64) // replaces printing when set
 	total, first int64
 	started      time.Time
 	last         time.Time
 }
 
 func (p *progress) show(done int64) {
+	if p.report != nil {
+		p.report(done, p.total)
+		return
+	}
 	if done < p.total && time.Since(p.last) < time.Second {
 		return
 	}

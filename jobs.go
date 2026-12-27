@@ -1,0 +1,108 @@
+package main
+
+// Downloads and file checks started from the web pages run here, one at a
+// time, so the page can be closed and reopened while they continue.
+
+import (
+	"context"
+	"io"
+	"slices"
+	"strings"
+	"sync"
+)
+
+type jobStatus struct {
+	Running bool     `json:"running"`
+	Title   string   `json:"title"`
+	Done    int64    `json:"done"`
+	Total   int64    `json:"total"`
+	Log     []string `json:"log"`
+	Error   string   `json:"error,omitempty"`
+	Damaged []string `json:"-"` // keys a file check found broken
+}
+
+type jobs struct {
+	mu     sync.Mutex
+	status jobStatus
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+	line   []byte
+}
+
+// Write collects the messages a command would print in the terminal.
+func (j *jobs) Write(p []byte) (int, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, c := range p {
+		if c != '\n' && c != '\r' {
+			j.line = append(j.line, c)
+			continue
+		}
+		if s := strings.TrimSpace(string(j.line)); s != "" {
+			j.status.Log = append(j.status.Log, s)
+			if len(j.status.Log) > 100 {
+				j.status.Log = j.status.Log[1:]
+			}
+			j.status.Done, j.status.Total = 0, 0
+		}
+		j.line = j.line[:0]
+	}
+	return len(p), nil
+}
+
+func (j *jobs) progress(done, total int64) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.status.Done, j.status.Total = done, total
+}
+
+func (j *jobs) snapshot() jobStatus {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	s := j.status
+	s.Log, s.Damaged = slices.Clone(s.Log), slices.Clone(s.Damaged)
+	return s
+}
+
+// start runs work in the background with its own copy of the app, or reports
+// false if something is already running.
+func (j *jobs) start(ctx context.Context, base *App, title string, work func(context.Context, *App) error) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.status.Running {
+		return false
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	j.status, j.cancel, j.line = jobStatus{Running: true, Title: title}, cancel, nil
+	a := *base
+	a.out, a.in, a.onProgress = io.MultiWriter(j, base.out), nil, j.progress
+	j.wg.Add(1)
+	go func() {
+		defer j.wg.Done()
+		defer cancel()
+		err := work(ctx, &a)
+		j.mu.Lock()
+		defer j.mu.Unlock()
+		j.status.Running = false
+		if ctx.Err() != nil {
+			j.status.Error = "Stopped. What was downloaded so far is kept, so you can continue later."
+		} else if err != nil {
+			j.status.Error = err.Error()
+		}
+	}()
+	return true
+}
+
+func (j *jobs) stop() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.status.Running {
+		j.cancel()
+	}
+}
+
+func (j *jobs) damaged(keys []string) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.status.Damaged = keys
+}

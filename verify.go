@@ -40,9 +40,23 @@ func hashFile(ctx context.Context, name string) (string, error) {
 // verify re-checks installed files against the checksum recorded when they
 // were downloaded. It works offline; only repairing needs the internet.
 func (a *App) verify(ctx context.Context, names []string) error {
-	l, err := a.LoadLibrary()
+	damaged, unchecked, err := a.findDamaged(ctx, names)
 	if err != nil {
 		return err
+	}
+	if len(damaged) == 0 {
+		if unchecked == 0 {
+			fmt.Fprintln(a.out, "All files are intact.")
+		}
+		return nil
+	}
+	return a.repair(ctx, damaged)
+}
+
+func (a *App) findDamaged(ctx context.Context, names []string) (damaged []Installed, unchecked int, err error) {
+	l, err := a.LoadLibrary()
+	if err != nil {
+		return nil, 0, err
 	}
 	items := l.Books
 	if len(names) > 0 {
@@ -50,13 +64,11 @@ func (a *App) verify(ctx context.Context, names []string) error {
 		for _, n := range names {
 			b, err := findInstalled(l, n)
 			if err != nil {
-				return err
+				return nil, 0, err
 			}
 			items = append(items, b)
 		}
 	}
-	var damaged []Installed
-	unchecked := 0
 	for _, b := range items {
 		if b.SHA256 == "" {
 			fmt.Fprintf(a.out, "%s: cannot check, it has no saved checksum\n", b.Key())
@@ -66,7 +78,7 @@ func (a *App) verify(ctx context.Context, names []string) error {
 		fmt.Fprintf(a.out, "Checking %s (%s)...\n", b.Key(), humanSize(b.Size))
 		got, err := hashFile(ctx, a.path(b.File))
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return nil, 0, ctx.Err()
 		}
 		switch {
 		case errors.Is(err, os.ErrNotExist):
@@ -81,13 +93,7 @@ func (a *App) verify(ctx context.Context, names []string) error {
 		}
 		damaged = append(damaged, b)
 	}
-	if len(damaged) == 0 {
-		if unchecked == 0 {
-			fmt.Fprintln(a.out, "All files are intact.")
-		}
-		return nil
-	}
-	return a.repair(ctx, damaged)
+	return damaged, unchecked, nil
 }
 
 // repair downloads damaged items again, after asking.

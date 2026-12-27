@@ -1,0 +1,8 @@
+{{define "content"}}
+<p>Delete <strong>{{.Data.Label}}</strong> ({{.Data.Size}})? You would need the internet to download it again.</p>
+<form method="post" action="/remove">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <input type="hidden" name="item" value="{{.Data.Key}}">
+  <div class="actions"><button class="danger">Delete it</button> <a class="button quiet" href="/">Keep it</a></div>
+</form>
+{{end}}

@@ -47,7 +47,8 @@ The guidance we follow is from the Canadian Centre for Cyber Security:
 
 **Out of scope:** updating single articles, editing, article history, phone apps
 (phones can read over the home network), background or automatic updates,
-storing passwords or personal records, and app languages other than English.
+storing passwords or personal records (other than the
+hash of the password that protects management from other devices), and app languages other than English.
 Wikipedia and other content can be in any language Kiwix offers.
 
 ## Architecture
@@ -56,13 +57,18 @@ Wikipedia and other content can be in any language Kiwix offers.
       catalog.go    Kiwix catalog: what exists, sizes, versions
       download.go   mirrors, resume, SHA-256 verification
       library.go    library.json, locking, replacing and deleting files
-      server.go     runs kiwix-serve and restarts it when the library changes
+      server.go     runs kiwix-serve on a private port; restarts it on changes
+      web.go        pages on port 8090; pages.go holds pages and forms
+      auth.go       who may change the library; Host, Origin and token checks
+      proxy.go      downloaded content, read only, on port 8091
+      jobs.go       downloads and checks started from the pages
+      web/          page templates, one stylesheet, one small script
       setup.go      first-run questions
       resources.go  curated emergency list
       checklist.go  advice summary, official PDF, household plan (plan.html)
       main.go       commands and launch flow
             |
-            +-- kiwix-serve (separate Kiwix program) shows ZIM files in a browser
+            +-- kiwix-serve (separate Kiwix program) reads the ZIM files
 
 **Data sources**
 
@@ -72,7 +78,7 @@ Wikipedia and other content can be in any language Kiwix offers.
   file name; a later date is newer.
 
 **Library folder** (default `~/ReadyShelf`): the ZIM files, `library.json`,
-`.part` files for unfinished downloads, `.lock`, the checklist PDF and the plan.
+`.part` files for unfinished downloads, `.lock`, `admin.json` (password hash), the checklist PDF and the plan.
 
 **Behaviour that must not regress**
 
@@ -85,6 +91,9 @@ Wikipedia and other content can be in any language Kiwix offers.
   clean up later.
 - Bookmarks keep working after an update (`--nodatealiases`).
 - Reading is limited to this computer unless the user chooses `--lan`.
+- Changes from the pages need this computer or the password, and our own
+  Host, Origin and token. Content never shares a web origin with the pages.
+- Downloads and removals ask for confirmation; GET requests change nothing.
 
 ## Phases
 
@@ -109,7 +118,7 @@ The code is at https://github.com/zamays/readyshelf. The owner asked for it to
 be uploaded on 2026-12-27, before the local test. Releases still wait for the
 owner. Items marked **(GitHub)** need its automated checks.
 
-### Phase 2: Proven on every system (current)
+### Phase 2: Proven on every system
 
 - [x] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
 - [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
@@ -127,26 +136,38 @@ owner. Items marked **(GitHub)** need its automated checks.
 - [x] Oldest `kiwix-serve` that shows maps is 3.4.0 (3.3.0 and 3.2.0 cannot);
       warn when older
 
-### Phase 3: Browser interface
+### Phase 3: Browser interface (current)
 
 ReadyShelf serves its own pages, so one interface works on every system and on a
 Pi without a screen. No separate desktop toolkit.
 
-- [ ] Home page: installed items, search, update notices, checklist and plan
-- [ ] Setup, add and remove pages with sizes, free space and live progress
-- [ ] `kiwix-serve` runs on a private port behind ReadyShelf, on one address
-- [ ] No external fonts, scripts or images; works with the internet off
-- [ ] Keyboard and screen-reader accessible; usable on a phone
+- [x] Home page: installed items, search (one item at a time; maps have their
+      own search), update notices, checklist and plan
+- [x] Setup, add and remove pages with sizes, free space and live progress
+      (also: check files for damage and repair)
+- [x] `kiwix-serve` runs on a private port behind ReadyShelf; pages and content
+      are on one host, with content on its own port (8091)
+- [x] No external fonts, scripts or images; works with the internet off
+- [x] Keyboard and screen-reader accessible; usable on a phone. Built with
+      standard controls; checked with axe (no violations, light and dark) and
+      an emulated phone.
+- [ ] *(deferred)* Tried on a real phone and with a real screen reader
 
 Security, required before any page can change the library:
 
-- [ ] Changes are allowed only from the same computer by default. Other devices
+- [x] Changes are allowed only from the same computer by default. Other devices
       can read only.
-- [ ] Managing a Pi from another device needs a password set on the Pi
-- [ ] Reject requests with an unexpected Host or Origin, and require a token for
+- [x] Managing a Pi from another device needs a password set on the Pi
+      (`readyshelf password`). The home network is not encrypted.
+- [x] Reject requests with an unexpected Host or Origin, and require a token for
       every change
-- [ ] ReadyShelf's pages are protected from scripts inside downloaded content,
-      which shares the address
+- [x] ReadyShelf's pages are protected from scripts inside downloaded content,
+      which is served from a separate web origin
+
+Checked on 2026-12-27 on Linux x86_64 with `kiwix-serve` 4.0.0 and Chromium: a
+script on a content page could not read, frame or change ReadyShelf's pages,
+also with the content security policy switched off; the Andorra map and search
+displayed; stopping and re-offering a download worked; no outside requests.
 
 ### Phase 4: Installers
 
@@ -209,3 +230,7 @@ Security, required before any page can change the library:
 | 2026-12-27 | Continue without the owner's local test | Owner has no computer yet |
 | 2026-12-27 | Live test on GitHub's Windows, macOS and Linux machines | Stands in for owner hardware as far as it can |
 | 2026-12-27 | Require kiwix-serve 3.4.0 for maps, warn only | Older versions still show articles |
+| 2026-12-27 | Serve downloaded content on a second port (8091) | Browsers then stop scripts in content reading or using the pages that change the library; one shared address cannot |
+| 2026-12-27 | The browser replaces the launch questions in the terminal | Usable without a terminal; `setup`, `update` and the other commands remain |
+| 2026-12-27 | Require Go 1.24 | Standard library password hashing |
+| 2026-12-27 | Save only a salted hash of the management password | Phase 3 requires a password; no other passwords are ever stored |

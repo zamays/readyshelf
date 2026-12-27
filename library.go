@@ -15,6 +15,7 @@ import (
 // Installed is one downloaded book.
 type Installed struct {
 	Name    string `json:"name"`
+	Title   string `json:"title,omitempty"`
 	Edition string `json:"edition"`
 	Version string `json:"version"`
 	File    string `json:"file"`
@@ -79,7 +80,15 @@ func (a *App) saveLibrary(l *Library) error {
 	if err := writeSynced(tmp, append(data, '\n')); err != nil {
 		return err
 	}
-	return os.Rename(tmp, a.libraryPath())
+	// Windows briefly refuses the rename while another part of ReadyShelf is
+	// reading the old file.
+	for try := 0; ; try++ {
+		err = os.Rename(tmp, a.libraryPath())
+		if err == nil || try == 20 {
+			return err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 func writeSynced(name string, data []byte) error {

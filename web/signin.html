@@ -1,0 +1,17 @@
+{{define "content"}}
+{{if .CanSignIn}}
+<p>Enter the management password to add or remove items from this device.</p>
+{{if .Data}}<p class="notice warn" role="alert">{{.Data}}</p>{{end}}
+<form method="post" action="/signin">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <div class="actions"><button>Sign in</button></div>
+</form>
+<p class="small">The connection on your network is not encrypted. Sign in only on a network you trust.</p>
+{{else if .Manager}}<p>You are already able to manage this library.</p>
+{{else}}
+<p>This device can read the library but not change it.</p>
+<p>To manage it from here, run <code>readyshelf password</code> once on the computer that runs ReadyShelf, then reload this page. If it keeps its library in another folder, add <code>--dir</code> with that folder.</p>
+{{end}}
+{{end}}

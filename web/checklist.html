@@ -1,0 +1,15 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{range .Blocks}}
+  {{if .Heading}}<h2>{{.Heading}}</h2>{{end}}
+  {{if .Link}}<p>{{.Text}} <a href="{{.Link}}">{{.Link}}</a></p>{{else if .Text}}<p>{{.Text}}</p>{{end}}
+  {{if .Items}}<ul class="checks">{{range .Items}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{end}}
+<h2>To print or keep</h2>
+<ul>
+  <li><a href="/plan">Blank household plan</a></li>
+  {{if .PDF}}<li><a href="/checklist.pdf">Official checklist (PDF), saved on this computer</a></li>{{end}}
+</ul>
+{{if and (not .PDF) $v.Manager}}<form method="post" action="/checklist"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Save the official PDF</button></form>{{end}}
+{{end}}
+{{end}}
