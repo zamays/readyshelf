@@ -91,7 +91,7 @@ Wikipedia and other content can be in any language Kiwix offers.
 A phase is finished when every exit item is checked. Do not start the next
 phase's features early.
 
-### Phase 1: Command-line core (current)
+### Phase 1: Command-line core
 
 - [x] Languages, editions, resources, world or area map, checklist and plan
 - [x] Resume, verification, mirror fallback, free-space check
@@ -99,8 +99,9 @@ phase's features early.
 - [x] Automated tests; builds for Windows, macOS, Linux and Raspberry Pi
 - [x] A real offline map opens and displays in the reader (Malta map,
       `kiwix-serve` 3.5.0 and 4.0.0, no internet requests)
-- [ ] The owner has run setup, reading offline, update and remove on their own
-      computer and confirms it works
+- [ ] *(deferred)* The owner has run setup, reading offline, update and remove
+      on their own computer and confirms it works. The owner has no computer
+      yet; development continues and this is tested later.
 
 ### GitHub
 
@@ -108,19 +109,20 @@ The code is at https://github.com/zamays/readyshelf. The owner asked for it to
 be uploaded on 2026-12-27, before the local test. Releases still wait for the
 owner. Items marked **(GitHub)** need its automated checks.
 
-### Phase 2: Proven on every system
+### Phase 2: Proven on every system (current)
 
 - [x] **(GitHub)** Tests pass in CI on Linux, Windows and macOS
 - [ ] Full cycle (setup, read offline, update, remove) run on Windows, macOS and
       a real Raspberry Pi. Automate what CI can; list the rest as manual checks.
 - [ ] Pi: starts at boot, reachable by phone over the home network, survives
       power loss during a download
-- [ ] `readyshelf verify`: re-check installed files for damage. This needs the
-      checksum saved in `library.json` at install time.
-- [ ] Low-space option: delete the old file first, only after a clear warning
-- [ ] Clear message when a drive cannot hold files over 4 GB (FAT32)
-- [ ] Find the oldest `kiwix-serve` version that shows maps correctly, and check
-      for it
+- [x] `readyshelf verify`: re-check installed files against the checksum saved
+      at install, and offer to repair
+- [x] Low-space option: delete the old file first, only after a clear warning
+- [x] Clear message when a drive cannot hold files over 4 GB (FAT32). Tested
+      with a simulated drive, not a real one.
+- [x] Oldest `kiwix-serve` that shows maps is 3.4.0 (3.3.0 and 3.2.0 cannot);
+      warn when older
 
 ### Phase 3: Browser interface
 
@@ -160,6 +162,9 @@ Security, required before any page can change the library:
 
 ## Working rules
 
+- The live test (`scripts/smoke.sh`) may use the real Kiwix servers, only with
+  files under 1 MB plus the reader program.
+
 - English for code, documentation and the app.
 - Go standard library only, unless this document records why not.
 - Every change passes `go vet ./...` and `go test ./...`. Every bug fix gets a
@@ -198,3 +203,6 @@ Security, required before any page can change the library:
 | 2026-12-27 | Link to the Canada.ca kit list instead of downloading it | The site refuses automated downloads |
 | 2026-12-27 | English only for development and the app | Owner's choice |
 | 2026-12-27 | Upload the code before the owner's local test; releases wait | Owner's choice, replacing an earlier plan to wait |
+| 2026-12-27 | Continue without the owner's local test | Owner has no computer yet |
+| 2026-12-27 | Live test on GitHub's Windows, macOS and Linux machines | Stands in for owner hardware as far as it can |
+| 2026-12-27 | Require kiwix-serve 3.4.0 for maps, warn only | Older versions still show articles |

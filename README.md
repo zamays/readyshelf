@@ -26,7 +26,7 @@ The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
 ## Getting started
 
-1. Install Kiwix's reader, `kiwix-serve`:
+1. Install Kiwix's reader, `kiwix-serve` (3.4.0 or newer for maps):
    - Raspberry Pi OS, Debian, Ubuntu: `sudo apt install kiwix-tools`
    - Windows, macOS and others: download `kiwix-tools` for your system from
      [Kiwix](https://download.kiwix.org/release/kiwix-tools/) and unpack it in
@@ -49,6 +49,7 @@ everything you need is there.
 | `readyshelf check` | Show available updates |
 | `readyshelf update` | Install available updates |
 | `readyshelf remove NAME` | Delete an item |
+| `readyshelf verify` | Check files for damage and offer to repair them |
 | `readyshelf plan` | Save a blank household plan to print |
 | `readyshelf checklist` | Show the before, during and after summary |
 | `readyshelf checklist --save` | Keep the official checklist PDF offline |
@@ -68,7 +69,8 @@ Approximate sizes in December 2026:
 | Map of Canada | 11 GB |
 
 - An update downloads the whole new file. The old one is deleted only after the
-  new one is verified, so you need room for both.
+  new one is verified. If there is not room for both, ReadyShelf warns you and
+  asks before deleting the old one first.
 - Drives formatted as FAT32 cannot hold files over 4 GB. Use exFAT, NTFS or ext4.
 
 ## Raspberry Pi

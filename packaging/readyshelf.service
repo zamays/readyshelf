@@ -6,6 +6,8 @@
 [Unit]
 Description=ReadyShelf offline library
 After=network.target
+# Wait for the external drive. Keep this the same as --dir below.
+RequiresMountsFor=/mnt/library
 
 [Service]
 User=pi

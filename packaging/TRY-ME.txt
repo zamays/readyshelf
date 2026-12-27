@@ -47,6 +47,7 @@ You need an internet connection for steps 1 and 2.
 6. REMOVE SOMETHING
    In a terminal, in this folder (on Windows leave out the ./):
      ./readyshelf installed
+     ./readyshelf verify          (checks your files for damage)
      ./readyshelf remove maps_en_malta
 
 PLEASE REPORT

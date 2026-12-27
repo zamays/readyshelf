@@ -41,8 +41,13 @@ func (a *App) setup(ctx context.Context) error {
 		if err := os.MkdirAll(a.dir, 0o755); err != nil {
 			return err
 		}
+		for _, b := range chosen {
+			if err := a.checkFileSize(b.Key(), b.Size); err != nil {
+				return err
+			}
+		}
 		fmt.Fprintf(a.out, "Total %s, into %s", humanSize(total), a.dir)
-		if free, ok := freeSpace(a.dir); ok {
+		if free, ok := a.freeSpace(a.dir); ok {
 			fmt.Fprintf(a.out, " (%s free)", humanSize(free))
 			if free < total {
 				fmt.Fprintln(a.out)

@@ -1,0 +1,31 @@
+# Full cycle against the real Kiwix servers, using a 0.2 MB Wikipedia.
+name: Live test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['**.go', 'scripts/**', '.github/workflows/live.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, platform: linux-aarch64 }
+          - { os: windows-latest, platform: win-x86_64 }
+          - { os: macos-latest, platform: macos-arm64 }
+          - { os: macos-15-intel, platform: macos-x86_64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: scripts/smoke.sh ${{ matrix.platform }}
+        shell: bash

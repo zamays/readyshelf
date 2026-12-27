@@ -19,6 +19,7 @@ type Installed struct {
 	Version string `json:"version"`
 	File    string `json:"file"`
 	Size    int64  `json:"size"`
+	SHA256  string `json:"sha256,omitempty"`
 	Skipped string `json:"skipped_version,omitempty"`
 }
 
@@ -73,10 +74,24 @@ func (a *App) saveLibrary(l *Library) error {
 		return err
 	}
 	tmp := a.libraryPath() + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+	// Flush to the disk before renaming, or a power cut could leave the new
+	// name pointing at an empty file.
+	if err := writeSynced(tmp, append(data, '\n')); err != nil {
 		return err
 	}
 	return os.Rename(tmp, a.libraryPath())
+}
+
+func writeSynced(name string, data []byte) error {
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	return errors.Join(err, f.Close())
 }
 
 // withLock runs fn while no other readyshelf process can change the library.

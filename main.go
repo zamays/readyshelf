@@ -38,6 +38,7 @@ Usage: readyshelf [command]
   check               Show which installed items have newer versions
   update [NAME...]    Update everything, or only the named items
   remove NAME...      Delete installed items
+  verify [NAME...]    Check installed files for damage
   installed           List installed items
   plan                Save a blank household plan to print and fill in
   checklist           Show a summary of Canada's digital disruption advice
@@ -62,6 +63,8 @@ type App struct {
 	out           io.Writer
 	retryDelay    time.Duration
 	deleteRetries int
+	freeSpace     func(dir string) (int64, bool)
+	isFAT32       func(dir string) bool
 }
 
 // input reads lines without blocking cancellation.
@@ -152,13 +155,14 @@ func run(ctx context.Context, argv []string) error {
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20,
+		freeSpace: freeSpace, isFAT32: isFAT32,
 	}
 	command := ""
 	if len(args) > 0 {
 		command, args = args[0], args[1:]
 	}
 	switch command {
-	case "", "setup":
+	case "", "setup", "install", "update", "verify":
 		a.in = newInput(os.Stdin)
 	}
 	needNames := func() error {
@@ -193,6 +197,8 @@ func run(ctx context.Context, argv []string) error {
 		return err
 	case "update":
 		return a.updateNames(ctx, args)
+	case "verify":
+		return a.verify(ctx, args)
 	case "remove":
 		if err := needNames(); err != nil {
 			return err
@@ -220,6 +226,9 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	reader, err := findReader()
 	if err != nil {
 		return err
+	}
+	if w := readerWarning(ctx, reader); w != "" {
+		fmt.Fprintln(a.out, w)
 	}
 	l, err := a.LoadLibrary()
 	if err != nil {
@@ -385,8 +394,15 @@ func (a *App) check(ctx context.Context) ([]Update, error) {
 }
 
 // install downloads a book, then replaces any older version of it. The old
-// version stays in place and readable until the new one has been verified.
+// version stays in place and readable until the new one has been verified,
+// unless the drive cannot hold both and the user agrees to delete it first.
 func (a *App) install(ctx context.Context, b Book) error {
+	return a.installBook(ctx, b, false)
+}
+
+// installBook with again set downloads even a version that is already there,
+// to repair a damaged file.
+func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 	return a.withLock(func() error {
 		l, err := a.LoadLibrary()
 		if err != nil {
@@ -394,7 +410,7 @@ func (a *App) install(ctx context.Context, b Book) error {
 		}
 		a.cleanObsolete(l)
 		old := l.Find(b.Key())
-		if old != nil && old.Version >= b.Version {
+		if !again && old != nil && old.Version >= b.Version {
 			if _, err := os.Stat(a.path(old.File)); err == nil {
 				fmt.Fprintf(a.out, "%s %s is already installed.\n", b.Key(), old.Version)
 				l.dropPending(b.Key())
@@ -402,10 +418,26 @@ func (a *App) install(ctx context.Context, b Book) error {
 			}
 		}
 		fmt.Fprintf(a.out, "Downloading %s %s (%s)\n", b.Key(), b.Version, humanSize(b.Size))
-		if err := a.download(ctx, b); err != nil {
+		size, sum, mirrors, err := a.fetchMetalink(ctx, b)
+		if err != nil {
 			return err
 		}
-		now := Installed{Name: b.Name, Edition: b.Edition, Version: b.Version, File: b.File, Size: b.Size}
+		if err := a.checkFileSize(b.File, size); err != nil {
+			return err
+		}
+		if old != nil {
+			deleted, err := a.makeRoom(ctx, l, *old, b, size)
+			if err != nil {
+				return err
+			}
+			if deleted {
+				old = nil
+			}
+		}
+		if err := a.download(ctx, b, size, sum, mirrors); err != nil {
+			return err
+		}
+		now := Installed{Name: b.Name, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum}
 		oldFile := ""
 		if old != nil {
 			oldFile, *old = old.File, now
@@ -420,6 +452,40 @@ func (a *App) install(ctx context.Context, b Book) error {
 		}
 		return a.saveLibrary(l)
 	})
+}
+
+// makeRoom offers to delete the old copy when the drive cannot hold both. It
+// does nothing, and asks nothing, when there is room.
+func (a *App) makeRoom(ctx context.Context, l *Library, old Installed, b Book, size int64) (bool, error) {
+	free, ok := a.freeSpace(a.dir)
+	if !ok {
+		return false, nil
+	}
+	var have, oldSize int64
+	if st, err := os.Stat(a.path(b.File + ".part")); err == nil {
+		have = st.Size()
+	}
+	if st, err := os.Stat(a.path(old.File)); err == nil {
+		oldSize = st.Size()
+	}
+	need := size - have
+	if free >= need || free+oldSize < need || a.in == nil {
+		return false, nil // enough room, or deleting would not help
+	}
+	fmt.Fprintf(a.out, "\nThere is not room to keep both copies of %s.\nWARNING: if you delete the old copy (%s) first and the download fails or you\nlose the internet, you will NOT have %s until a download finishes.\n", b.Key(), old.Version, b.Key())
+	yes, err := a.confirm(ctx, "Delete the old copy first?")
+	if errors.Is(err, errNoInput) {
+		return false, nil
+	}
+	if err != nil || !yes {
+		return false, err
+	}
+	// Remember the download before deleting, so it is offered again if it fails.
+	l.Books = slices.DeleteFunc(l.Books, func(x Installed) bool { return x.Key() == old.Key() })
+	if !slices.Contains(l.Pending, b.Key()) {
+		l.Pending = append(l.Pending, b.Key())
+	}
+	return true, a.retire(l, old.File)
 }
 
 // installAll keeps going after a failure, so one bad item does not cost the

@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -48,6 +50,34 @@ func readerNear(dir, name string) string {
 		if len(found) > 0 {
 			return found[len(found)-1]
 		}
+	}
+	return ""
+}
+
+// minReader is the oldest kiwix-serve that shows Kiwix's current maps.
+// 3.3.0 and older list the map but cannot display it.
+var minReader = [3]int{3, 4, 0}
+
+var readerVersion = regexp.MustCompile(`kiwix-tools (\d+)\.(\d+)\.(\d+)`)
+
+func oldReader(versionOutput string) (string, bool) {
+	m := readerVersion.FindStringSubmatch(versionOutput)
+	if m == nil {
+		return "", false // unknown: do not alarm anyone
+	}
+	var v [3]int
+	for i := range v {
+		v[i], _ = strconv.Atoi(m[i+1])
+	}
+	return strings.TrimPrefix(m[0], "kiwix-tools "), slices.Compare(v[:], minReader[:]) < 0
+}
+
+func readerWarning(ctx context.Context, reader string) string {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, reader, "--version").Output()
+	if v, old := oldReader(string(out)); old {
+		return fmt.Sprintf("Warning: your Kiwix reader is version %s. Maps need %d.%d.%d or newer.\nNewer versions: https://download.kiwix.org/release/kiwix-tools/", v, minReader[0], minReader[1], minReader[2])
 	}
 	return ""
 }

@@ -10,6 +10,8 @@ var (
 	kernel32           = syscall.NewLazyDLL("kernel32.dll")
 	getDiskFreeSpaceEx = kernel32.NewProc("GetDiskFreeSpaceExW")
 	lockFileEx         = kernel32.NewProc("LockFileEx")
+	getVolumePathName  = kernel32.NewProc("GetVolumePathNameW")
+	getVolumeInfo      = kernel32.NewProc("GetVolumeInformationW")
 )
 
 func freeSpace(dir string) (int64, bool) {
@@ -30,4 +32,18 @@ func lockFile(f *os.File) error {
 		return err
 	}
 	return nil
+}
+
+func isFAT32(dir string) bool {
+	p, err := syscall.UTF16PtrFromString(dir)
+	if err != nil {
+		return false
+	}
+	root := make([]uint16, 261)
+	if ok, _, _ := getVolumePathName.Call(uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&root[0])), uintptr(len(root))); ok == 0 {
+		return false
+	}
+	fs := make([]uint16, 32)
+	ok, _, _ := getVolumeInfo.Call(uintptr(unsafe.Pointer(&root[0])), 0, 0, 0, 0, 0, uintptr(unsafe.Pointer(&fs[0])), uintptr(len(fs)))
+	return ok != 0 && syscall.UTF16ToString(fs) == "FAT32"
 }

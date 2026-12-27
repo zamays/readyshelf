@@ -63,11 +63,21 @@ func (a *App) fetchMetalink(ctx context.Context, b Book) (size int64, sha string
 	return m.File.Size, sha, append(mirrors, b.URL), nil
 }
 
-// download fetches and verifies a book, leaving it under its final name. An
+// fat32Limit is the largest file a FAT32 drive can hold.
+const fat32Limit = 1<<32 - 1
+
+// checkFileSize explains a FAT32 drive before hours are spent downloading.
+func (a *App) checkFileSize(name string, size int64) error {
+	if size > fat32Limit && a.isFAT32(a.dir) {
+		return fmt.Errorf("%s is %s, but %s is on a FAT32 drive, which cannot hold files over 4 GB; use a drive formatted as exFAT, NTFS or ext4 (reformatting erases it)", name, humanSize(size), a.dir)
+	}
+	return nil
+}
+
+// download fetches and verifies a file, leaving it under its final name. An
 // interrupted download stays in a .part file and continues next time.
-func (a *App) download(ctx context.Context, b Book) error {
-	size, want, mirrors, err := a.fetchMetalink(ctx, b)
-	if err != nil {
+func (a *App) download(ctx context.Context, b Book, size int64, want string, mirrors []string) error {
+	if err := a.checkFileSize(b.File, size); err != nil {
 		return err
 	}
 	part := a.path(b.File + ".part")
@@ -93,7 +103,10 @@ func (a *App) download(ctx context.Context, b Book) error {
 	if err != nil {
 		return err
 	}
-	if free, ok := freeSpace(a.dir); ok && free < size-done {
+	if free, ok := a.freeSpace(a.dir); ok && free < size-done {
+		if done == 0 {
+			os.Remove(part) // do not leave an empty file behind
+		}
 		return fmt.Errorf("not enough space in %s: %s needed, %s free", a.dir, humanSize(size-done), humanSize(free))
 	}
 
@@ -141,7 +154,10 @@ func (a *App) download(ctx context.Context, b Book) error {
 		os.Remove(part)
 		return errors.New("the downloaded file is damaged (wrong checksum), so it was discarded; please try again")
 	}
-	return os.Rename(part, a.path(b.File))
+	if err := os.Rename(part, a.path(b.File)); err != nil {
+		return fmt.Errorf("could not replace %s; close ReadyShelf in other windows and run this again (nothing needs downloading twice): %w", b.File, err)
+	}
+	return nil
 }
 
 // diskError marks failures that another mirror cannot fix.
