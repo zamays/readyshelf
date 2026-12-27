@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,8 +34,13 @@ func findReader() (string, error) {
 		name += ".exe"
 	}
 	if exe, err := os.Executable(); err == nil {
-		if p := readerNear(filepath.Dir(exe), name); p != "" {
-			return p, nil
+		// Beside the program (Windows, macOS, unpacked downloads), or in
+		// ../lib/readyshelf (Linux packages).
+		dir := filepath.Dir(exe)
+		for _, d := range []string{dir, filepath.Join(dir, "..", "lib", "readyshelf")} {
+			if p := readerNear(d, name); p != "" {
+				return p, nil
+			}
 		}
 	}
 	if p, err := exec.LookPath(name); err == nil {
@@ -185,6 +192,38 @@ func lanAddresses(port int) []string {
 		}
 	}
 	return urls
+}
+
+// alreadyRunning reports whether ReadyShelf itself is on this port.
+func (a *App) alreadyRunning(ctx context.Context, port int) bool {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/ping", port), nil)
+	if err != nil {
+		return false
+	}
+	// Never through an internet proxy.
+	resp, err := (&http.Client{Transport: &http.Transport{}}).Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 32))
+	return string(body) == pingReply
+}
+
+const pingReply = "readyshelf"
+
+// showError puts up a message box for the Mac app, which has no terminal.
+func showError(err error) {
+	exe, _ := os.Executable()
+	if runtime.GOOS != "darwin" || !strings.Contains(exe, ".app/Contents/MacOS/") {
+		return
+	}
+	// The message is passed as an argument, never as part of the script.
+	exec.Command("osascript", "-e", "on run argv",
+		"-e", `display alert "ReadyShelf could not start" message (item 1 of argv)`,
+		"-e", "end run", err.Error()).Run()
 }
 
 func openBrowser(url string) {

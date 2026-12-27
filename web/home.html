@@ -70,5 +70,6 @@
 
 {{if .Addresses}}<h2>On other devices</h2><ul>{{range .Addresses}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Dir}}<p class="small">Files are kept in {{.Dir}}</p>{{end}}
+{{if .CanQuit}}<form method="post" action="/quit" class="actions"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Close ReadyShelf</button></form>{{end}}
 {{end}}
 {{end}}

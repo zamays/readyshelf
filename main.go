@@ -115,6 +115,7 @@ func main() {
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
 		fmt.Fprintln(os.Stderr, "readyshelf:", err)
+		showError(err)
 		os.Exit(1)
 	}
 }
@@ -251,8 +252,22 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		}
 	}
 
+	// A second double-click should show ReadyShelf, not an error.
+	if url := fmt.Sprintf("http://localhost:%d/", port); a.alreadyRunning(ctx, port) {
+		fmt.Fprintf(a.out, "ReadyShelf is already open at %s\n", url)
+		if browser {
+			openBrowser(url)
+		}
+		return nil
+	}
+
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
 	s := newWeb(a, port, port+1, lan)
 	s.warning = warning
+	if browser {
+		s.quit = quit // a service run with --no-browser has no Close button
+	}
 	return s.run(ctx, reader, func(url string) {
 		fmt.Fprintf(a.out, "Your library is open at %s\n", url)
 		if lan {
@@ -266,7 +281,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		if browser {
 			openBrowser(url)
 		}
-		fmt.Fprintln(a.out, "Press Ctrl+C to close ReadyShelf.")
+		fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its home page.")
 	})
 }
 

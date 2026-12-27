@@ -136,7 +136,7 @@ owner. Items marked **(GitHub)** need its automated checks.
 - [x] Oldest `kiwix-serve` that shows maps is 3.4.0 (3.3.0 and 3.2.0 cannot);
       warn when older
 
-### Phase 3: Browser interface (current)
+### Phase 3: Browser interface
 
 ReadyShelf serves its own pages, so one interface works on every system and on a
 Pi without a screen. No separate desktop toolkit.
@@ -169,7 +169,7 @@ script on a content page could not read, frame or change ReadyShelf's pages,
 also with the content security policy switched off; the Andorra map and search
 displayed; stopping and re-offering a download worked; no outside requests.
 
-### Phase 4: Installers
+### Phase 4: Installers (current)
 
 - [ ] Windows installer, macOS app, Linux packages, Raspberry Pi package
 - [ ] Reader included, meeting the terms of Kiwix's GPL licence
