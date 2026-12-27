@@ -293,3 +293,13 @@ func TestSuggestionsAreUnique(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanIsNotOverwritten(t *testing.T) {
+	_, a, _ := newFake(t)
+	must(t, a.savePlan())
+	must(t, os.WriteFile(a.path(planFile), []byte("filled in"), 0o644))
+	must(t, a.savePlan())
+	if got, _ := os.ReadFile(a.path(planFile)); string(got) != "filled in" {
+		t.Error("the filled-in plan was overwritten")
+	}
+}

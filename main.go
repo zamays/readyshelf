@@ -37,7 +37,8 @@ Usage: readyshelf [command]
   update [NAME...]    Update everything, or only the named items
   remove NAME...      Delete installed items
   installed           List installed items
-  checklist           Show a summary of Canada's digital disruption checklist
+  plan                Save a blank household plan to print and fill in
+  checklist           Show a summary of Canada's digital disruption advice
                       (add --save to keep the official PDF offline)
 
 Options:
@@ -197,6 +198,8 @@ func run(ctx context.Context, argv []string) error {
 		}
 		fmt.Fprint(a.out, checklistSummary)
 		return nil
+	case "plan":
+		return a.savePlan()
 	case "help":
 		fmt.Fprint(a.out, usage)
 		return nil

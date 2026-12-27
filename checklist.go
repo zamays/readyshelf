@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -9,7 +10,12 @@ import (
 	"strings"
 )
 
+//go:embed plan.html
+var planForm []byte
+
 const (
+	planFile      = "household-plan.html"
+	guidePage     = "https://www.cyber.gc.ca/en/guidance/preparing-digital-disruption-itsap10009"
 	checklistFile = "digital-disruption-checklist.pdf"
 	checklistPDF  = "https://www.cyber.gc.ca/sites/default/files/digital-disruption-checklist.pdf"
 	checklistPage = "https://www.cyber.gc.ca/en/guidance/digital-disruption-checklist"
@@ -19,26 +25,31 @@ const (
 // checklistSummary is our own short summary, not the official text.
 const checklistSummary = `Preparing for a digital disruption
 
-A short summary of the Digital disruption checklist from the Canadian Centre
-for Cyber Security (dated 2026-12-15). ReadyShelf is not affiliated with or
-endorsed by the Government of Canada. Read the original:
-` + checklistPage + `
+A short summary of two publications from the Canadian Centre for Cyber
+Security. ReadyShelf is not affiliated with or endorsed by the Government of
+Canada. Read the originals:
+  Checklist: ` + checklistPage + `
+  Guide:     ` + guidePage + `
 
 ReadyShelf can help with
   [ ] Offline maps: download them, then test them
   [ ] Checking that your devices work with Wi-Fi and mobile data turned off
       (open ReadyShelf with the internet disconnected)
   [ ] Reference information you may need while websites are down
+  [ ] A household plan to print and fill in: run "readyshelf plan"
 
-Only you can do these
+BEFORE: only you can do these
+  Services
+  [ ] List the services and devices you depend on, and a backup for each
   Technology
   [ ] Strong, unique passphrases, a password manager and multi-factor login
   [ ] Automatic updates turned on
   [ ] Backups that you have tested, with an encrypted copy kept offline
+  [ ] Default passwords changed on smart devices, and internet access turned off
+      for those that do not need it
   Money
   [ ] More than one way to pay, plus some cash in small bills
   [ ] Printed bank, credit card and insurance details, stored securely
-  [ ] If a payment seems to fail, check its status before trying again
   Household plan
   [ ] A contact outside your area, meeting places and check-in times
   [ ] Phone numbers on paper
@@ -46,6 +57,7 @@ Only you can do these
       medication, accessibility technology or home care
   Paper records
   [ ] Emergency contacts, medical, insurance and utility details, local maps
+  [ ] Locations of nearby hospitals, police stations and shelters
   Scams and false information
   [ ] A list of official sources, and a family "safe word" for urgent requests
   [ ] Never give passwords, bank details or login codes to unexpected callers
@@ -53,10 +65,28 @@ Only you can do these
   [ ] An emergency kit and supplies for at least 72 hours, including four litres
       of water per person per day. Official kit list:
       ` + kitPage + `
-  [ ] Backup power, other ways to communicate, manual control of smart devices
+  [ ] Backup power, a crank or battery radio, other ways to communicate
+  [ ] Physical keys, and instructions for running devices by hand
   [ ] A plan shared with family and neighbours, reviewed regularly
-  Afterwards
-  [ ] Check accounts for several weeks, change exposed passwords, report fraud
+
+DURING
+  [ ] Follow official updates, by radio if needed, and save power and supplies
+  [ ] Check information against a second trusted source; audio and video can
+      be faked
+  [ ] If a payment seems to fail, note the details and check with the bank
+      before trying again
+  [ ] Keep security settings on, and do not plug in unknown USB drives or
+      install software you cannot verify
+  [ ] Write down payments, messages and document changes as you make them
+
+AFTER, once your provider confirms service is safely restored
+  [ ] Change passwords for email, banking and government accounts
+  [ ] Update your devices from official sources
+  [ ] Watch accounts and transactions for several weeks
+  [ ] Report fraud to police, your bank and the Canadian Anti-Fraud Centre
+      (1-888-495-8501), and cyber incidents to the Cyber Centre
+      (1-833-CYBER-88)
+  [ ] Update your plan with what you learned
 `
 
 // saveChecklist stores the official PDF in the library. It comes from its
@@ -85,4 +115,26 @@ func (a *App) saveChecklist(ctx context.Context) error {
 	}
 	fmt.Fprintf(a.out, "Saved %s. Print a copy too.\nPrint the official emergency kit list from your browser:\n  %s\n", a.path(checklistFile), kitPage)
 	return nil
+}
+
+// savePlan writes a blank household plan. It never overwrites one that is
+// already there, because someone may have filled it in on the computer.
+func (a *App) savePlan() error {
+	if err := os.MkdirAll(a.dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(a.path(planFile), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if errors.Is(err, os.ErrExist) {
+		fmt.Fprintf(a.out, "You already have a household plan: %s\n", a.path(planFile))
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(planForm); err != nil {
+		f.Close()
+		return err
+	}
+	fmt.Fprintf(a.out, "Saved a blank household plan: %s\nOpen it in a browser, print it and fill it in by hand.\n", a.path(planFile))
+	return f.Close()
 }

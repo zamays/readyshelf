@@ -26,7 +26,7 @@ func (a *App) setup(ctx context.Context) error {
 	}
 	fmt.Fprintln(a.out, "\nCanada's Digital disruption checklist covers what a computer cannot: cash,")
 	fmt.Fprintln(a.out, "paper records, a household plan and 72 hours of supplies.")
-	wantChecklist, err := a.confirm(ctx, "Save the official PDF so you can read and print it?")
+	wantChecklist, err := a.confirm(ctx, "Save the official PDF and a blank household plan to print?")
 	if err != nil {
 		return err
 	}
@@ -57,6 +57,9 @@ func (a *App) setup(ctx context.Context) error {
 		}
 	}
 	if wantChecklist {
+		if err := a.savePlan(); err != nil {
+			fmt.Fprintln(a.out, err)
+		}
 		if err := a.saveChecklist(ctx); err != nil {
 			fmt.Fprintln(a.out, err)
 		}

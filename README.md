@@ -17,8 +17,10 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Opens everything in your web browser, with search, without the internet
 - Checks for newer versions when it starts, and **never updates without asking**
 - Resumes interrupted downloads and verifies every file before using it
-- Summarises Canada's
+- Creates a blank household plan to print and fill in
+- Summarises what to do before, during and after a disruption, based on Canada's
   [Digital disruption checklist](https://www.cyber.gc.ca/en/guidance/digital-disruption-checklist)
+  and [guide](https://www.cyber.gc.ca/en/guidance/preparing-digital-disruption-itsap10009)
 
 The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
@@ -47,6 +49,8 @@ everything you need is there.
 | `readyshelf check` | Show available updates |
 | `readyshelf update` | Install available updates |
 | `readyshelf remove NAME` | Delete an item |
+| `readyshelf plan` | Save a blank household plan to print |
+| `readyshelf checklist` | Show the before, during and after summary |
 | `readyshelf checklist --save` | Keep the official checklist PDF offline |
 
 Run `readyshelf help` for all options.
