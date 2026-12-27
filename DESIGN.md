@@ -141,22 +141,33 @@ owner. Items marked **(GitHub)** need its automated checks.
 ReadyShelf serves its own pages, so one interface works on every system and on a
 Pi without a screen. No separate desktop toolkit.
 
-- [ ] Home page: installed items, search, update notices, checklist and plan
-- [ ] Setup, add and remove pages with sizes, free space and live progress
-- [ ] `kiwix-serve` runs on a private port behind ReadyShelf; pages and content
+- [x] Home page: installed items, search (one item at a time; maps have their
+      own search), update notices, checklist and plan
+- [x] Setup, add and remove pages with sizes, free space and live progress
+      (also: check files for damage and repair)
+- [x] `kiwix-serve` runs on a private port behind ReadyShelf; pages and content
       are on one host, with content on its own port (8091)
-- [ ] No external fonts, scripts or images; works with the internet off
-- [ ] Keyboard and screen-reader accessible; usable on a phone
+- [x] No external fonts, scripts or images; works with the internet off
+- [x] Keyboard and screen-reader accessible; usable on a phone. Built with
+      standard controls; checked with axe (no violations, light and dark) and
+      an emulated phone.
+- [ ] *(deferred)* Tried on a real phone and with a real screen reader
 
 Security, required before any page can change the library:
 
-- [ ] Changes are allowed only from the same computer by default. Other devices
+- [x] Changes are allowed only from the same computer by default. Other devices
       can read only.
-- [ ] Managing a Pi from another device needs a password set on the Pi
-- [ ] Reject requests with an unexpected Host or Origin, and require a token for
+- [x] Managing a Pi from another device needs a password set on the Pi
+      (`readyshelf password`). The home network is not encrypted.
+- [x] Reject requests with an unexpected Host or Origin, and require a token for
       every change
-- [ ] ReadyShelf's pages are protected from scripts inside downloaded content,
+- [x] ReadyShelf's pages are protected from scripts inside downloaded content,
       which is served from a separate web origin
+
+Checked on 2026-12-27 on Linux x86_64 with `kiwix-serve` 4.0.0 and Chromium: a
+script on a content page could not read, frame or change ReadyShelf's pages,
+also with the content security policy switched off; the Andorra map and search
+displayed; stopping and re-offering a download worked; no outside requests.
 
 ### Phase 4: Installers
 
