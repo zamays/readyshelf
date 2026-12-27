@@ -1,0 +1,17 @@
+# Starts ReadyShelf with a Raspberry Pi or other Linux computer.
+# 1. Copy the readyshelf program to /usr/local/bin
+# 2. Change User and the library folder below, and run "readyshelf setup" once
+# 3. sudo cp readyshelf.service /etc/systemd/system/
+#    sudo systemctl enable --now readyshelf
+[Unit]
+Description=ReadyShelf offline library
+After=network.target
+
+[Service]
+User=pi
+ExecStart=/usr/local/bin/readyshelf --dir /mnt/library --lan --no-browser
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

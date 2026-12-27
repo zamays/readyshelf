@@ -1,0 +1,164 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const readerHelp = `ReadyShelf needs Kiwix's free reader, kiwix-serve (part of "kiwix-tools").
+  Raspberry Pi, Debian, Ubuntu:  sudo apt install kiwix-tools
+  Windows, macOS, other Linux:   https://kiwix.org (look for "kiwix-tools"),
+                                 then put kiwix-serve in the same folder as readyshelf`
+
+func findReader() (string, error) {
+	if p := os.Getenv("READYSHELF_KIWIX_SERVE"); p != "" {
+		return p, nil
+	}
+	name := "kiwix-serve"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if exe, err := os.Executable(); err == nil {
+		p := filepath.Join(filepath.Dir(exe), name)
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p, nil
+		}
+	}
+	if p, err := exec.LookPath(name); err == nil {
+		return p, nil
+	}
+	return "", errors.New(readerHelp)
+}
+
+func (a *App) installedFiles() ([]string, error) {
+	l, err := a.LoadLibrary()
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, b := range l.Books {
+		p := a.path(filepath.Base(b.File))
+		if _, err := os.Stat(p); err == nil {
+			files = append(files, p)
+		}
+	}
+	return files, nil
+}
+
+// serve runs kiwix-serve until ctx ends, restarting it when the library
+// changes, including when another readyshelf command changes it.
+func (a *App) serve(ctx context.Context, reader string, port int, lan bool) error {
+	for ctx.Err() == nil {
+		files, err := a.installedFiles()
+		if err != nil {
+			return err
+		}
+		if len(files) == 0 {
+			a.waitForChange(ctx, files)
+			continue
+		}
+		// --nodatealiases keeps bookmarks working after an update.
+		args := []string{"--nodatealiases", "--port", strconv.Itoa(port)}
+		if !lan {
+			args = append(args, "--address", "127.0.0.1")
+		}
+		runCtx, stop := context.WithCancel(ctx)
+		cmd := exec.CommandContext(runCtx, reader, append(args, files...)...)
+		var errOut bytes.Buffer
+		cmd.Stderr = &errOut
+		if err := cmd.Start(); err != nil {
+			stop()
+			return fmt.Errorf("could not start %s: %w", reader, err)
+		}
+		exited := make(chan error, 1)
+		go func() { exited <- cmd.Wait() }()
+		changed := make(chan struct{})
+		go func() { a.waitForChange(runCtx, files); close(changed) }()
+
+		select {
+		case err := <-exited:
+			stop()
+			if ctx.Err() != nil {
+				return nil
+			}
+			return fmt.Errorf("kiwix-serve stopped (%v): %s", err, strings.TrimSpace(errOut.String()))
+		case <-changed:
+			stop()
+			<-exited
+		}
+	}
+	return nil
+}
+
+func (a *App) waitForChange(ctx context.Context, current []string) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+		files, err := a.installedFiles()
+		if err == nil && strings.Join(files, "\n") != strings.Join(current, "\n") {
+			return
+		}
+	}
+}
+
+func checkPortFree(port int, lan bool) error {
+	host := "127.0.0.1"
+	if lan {
+		host = ""
+	}
+	l, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return fmt.Errorf("port %d is already in use; is ReadyShelf already running? Otherwise choose another with --port", port)
+	}
+	return l.Close()
+}
+
+func waitUntilUp(ctx context.Context, port int) bool {
+	for i := 0; i < 100 && ctx.Err() == nil; i++ {
+		c, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), time.Second)
+		if err == nil {
+			c.Close()
+			return true
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return false
+}
+
+// lanAddresses lists where other devices on the network can reach us.
+func lanAddresses(port int) []string {
+	var urls []string
+	addrs, _ := net.InterfaceAddrs()
+	for _, addr := range addrs {
+		if n, ok := addr.(*net.IPNet); ok && n.IP.To4() != nil && n.IP.IsPrivate() {
+			urls = append(urls, fmt.Sprintf("http://%s:%d/", n.IP, port))
+		}
+	}
+	return urls
+}
+
+func openBrowser(url string) {
+	switch runtime.GOOS {
+	case "windows":
+		exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+	case "darwin":
+		exec.Command("open", url).Start()
+	default:
+		if os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
+			exec.Command("xdg-open", url).Start()
+		}
+	}
+}
