@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -41,6 +42,7 @@ type web struct {
 	guard                         *guard
 	jobs                          jobs
 	warning                       string // about the reader program
+	quit                          func() // closes ReadyShelf; nil for a service
 
 	mu          sync.Mutex
 	books       []Book
@@ -271,6 +273,9 @@ func (s *web) handler() http.Handler {
 		})
 	}
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, pingReply)
+	})
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /checklist", func(w http.ResponseWriter, r *http.Request) {
 		_, err := os.Stat(s.a.path(checklistFile))

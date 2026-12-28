@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -256,6 +257,61 @@ func TestContentIsReadOnlyAndSeparate(t *testing.T) {
 	}
 }
 
+func TestCloseButton(t *testing.T) {
+	_, a, _ := newFake(t)
+	s := newWeb(a, 8090, 8091, true)
+	if strings.Contains(s.page(t, "/"), "Close ReadyShelf") {
+		t.Error("a service shows a Close button")
+	}
+	closed := 0
+	s.quit = func() { closed++ }
+	if !strings.Contains(s.page(t, "/"), "Close ReadyShelf") {
+		t.Fatal("no Close button")
+	}
+	must(t, a.setPassword("correct horse"))
+	s.guard.penalty = 0
+	cookie, ok := s.guard.signInWith("correct horse")
+	if !ok {
+		t.Fatal("sign in")
+	}
+	form := url.Values{"token": {s.guard.sessions[cookie.Value].token}}
+	if w := send(s.handler(), "POST", phone, "192.168.1.5:8090", "/quit", "http://192.168.1.5:8090", form, cookie); w.Code != http.StatusForbidden || closed != 0 {
+		t.Errorf("closed from another device: %d", w.Code)
+	}
+	form.Set("token", s.guard.localToken)
+	send(s.handler(), "POST", here, "localhost:8090", "/quit", "http://localhost:8090", form)
+	if closed != 1 {
+		t.Error("not closed")
+	}
+}
+
+func TestSecondStartIsDetected(t *testing.T) {
+	_, a, _ := newFake(t)
+	server := httptest.NewServer(nil)
+	defer server.Close()
+	port := func() int {
+		_, p := hostOnly(strings.TrimPrefix(server.URL, "http://"))
+		n, _ := strconv.Atoi(p)
+		return n
+	}
+	if a.alreadyRunning(ctx, port()) {
+		t.Error("another program taken for ReadyShelf")
+	}
+	s := newWeb(a, port(), port()+1, false)
+	server.Config.Handler = s.handler()
+	if !a.alreadyRunning(ctx, port()) {
+		t.Error("ReadyShelf not detected")
+	}
+}
+
+func TestLibraryPathIsFull(t *testing.T) {
+	for _, dir := range []string{"library", "/library"} {
+		if got := fullPath(dir); !filepath.IsAbs(got) {
+			t.Errorf("%q became %q", dir, got)
+		}
+	}
+}
+
 func TestSummaryKeepsEveryLine(t *testing.T) {
 	var items, headings int
 	for _, b := range summaryBlocks(checklistSummary) {
@@ -264,7 +320,7 @@ func TestSummaryKeepsEveryLine(t *testing.T) {
 			headings++
 		}
 	}
-	if items != strings.Count(checklistSummary, "[ ] ") || headings != 10 {
+	if items != strings.Count(checklistSummary, "[ ] ") || headings != 11 {
 		t.Errorf("%d items, %d headings", items, headings)
 	}
 }

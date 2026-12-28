@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-var version = "0.1.0-dev"
+var version = "1.0.0-dev"
 
 const defaultEdition = "nopic"
 
@@ -115,6 +115,7 @@ func main() {
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
 		fmt.Fprintln(os.Stderr, "readyshelf:", err)
+		showError(err)
 		os.Exit(1)
 	}
 }
@@ -128,6 +129,15 @@ func defaultDir() string {
 		return "ReadyShelf"
 	}
 	return filepath.Join(home, "ReadyShelf")
+}
+
+// fullPath adds what a path leaves out. Kiwix's reader cannot open a Windows
+// path that lacks a drive letter, such as \library.
+func fullPath(dir string) string {
+	if full, err := filepath.Abs(dir); err == nil {
+		return full
+	}
+	return dir
 }
 
 func run(ctx context.Context, argv []string) error {
@@ -158,7 +168,7 @@ func run(ctx context.Context, argv []string) error {
 	}
 
 	a := &App{
-		dir: *dir, catalogURL: defaultCatalogURL,
+		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20,
@@ -251,8 +261,22 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		}
 	}
 
+	// A second double-click should show ReadyShelf, not an error.
+	if url := fmt.Sprintf("http://localhost:%d/", port); a.alreadyRunning(ctx, port) {
+		fmt.Fprintf(a.out, "ReadyShelf is already open at %s\n", url)
+		if browser {
+			openBrowser(url)
+		}
+		return nil
+	}
+
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
 	s := newWeb(a, port, port+1, lan)
 	s.warning = warning
+	if browser {
+		s.quit = quit // a service run with --no-browser has no Close button
+	}
 	return s.run(ctx, reader, func(url string) {
 		fmt.Fprintf(a.out, "Your library is open at %s\n", url)
 		if lan {
@@ -266,7 +290,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		if browser {
 			openBrowser(url)
 		}
-		fmt.Fprintln(a.out, "Press Ctrl+C to close ReadyShelf.")
+		fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its home page.")
 	})
 }
 

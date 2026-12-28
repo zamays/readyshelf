@@ -1,0 +1,20 @@
+ABOUT THE READER INCLUDED WITH READYSHELF
+
+This package includes kiwix-serve, version 4.0.0, from the Kiwix project
+(https://kiwix.org), unchanged. ReadyShelf runs it as a separate program and is
+not affiliated with or endorsed by Kiwix.
+
+kiwix-serve is free software under the GNU General Public License, version 3 or
+later. The full text is in KIWIX-LICENSE.txt. You may copy and change it under
+those terms. It comes with NO WARRANTY.
+
+It contains other free software, including libkiwix, libzim, Xapian, ICU,
+libcurl, OpenSSL, libmicrohttpd, zlib, Zstandard, XZ Utils, pugixml,
+Mustache and docopt.cpp, and on Linux the GNU C Library.
+
+SOURCE CODE
+The complete source for this reader is offered in the same place as this
+package: the file readyshelf-reader-source-4.0.0.tar on the same release page
+of https://github.com/zamays/readyshelf/releases
+
+ReadyShelf itself is under the MIT licence, in LICENSE.

@@ -31,6 +31,7 @@ type homeData struct {
 	Warning, ReaderError string
 	Addresses            []string
 	Dir                  string
+	CanQuit              bool
 }
 
 func (s *web) home(w http.ResponseWriter, r *http.Request) {
@@ -77,6 +78,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, ok := s.guard.manager(r); ok {
 		d.Dir = s.a.dir
+		d.CanQuit = s.quit != nil && local(r)
 		if s.lan {
 			d.Addresses = lanAddresses(s.port)
 		}
@@ -88,6 +90,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 type choice struct {
 	Key, Label, Size string
 	Installed        bool
+	Version          string
 }
 
 type group struct {
@@ -168,7 +171,9 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 		g := group{Title: t.Title}
 		for _, res := range t.Resources {
 			if b, ok := byKey[bookKey(res.Name, res.Edition)]; ok {
-				g.Choices = append(g.Choices, entry(b, res.About))
+				c := entry(b, res.About)
+				c.Version = b.Version
+				g.Choices = append(g.Choices, c)
 			}
 		}
 		if len(g.Choices) > 0 {
@@ -371,6 +376,14 @@ func (s *web) changes(mux *http.ServeMux) {
 			}
 			return errors.Join(errs...)
 		})
+	})
+	s.change(mux, "/quit", func(w http.ResponseWriter, r *http.Request) {
+		if s.quit == nil || !local(r) {
+			s.message(w, r, http.StatusForbidden, "Not allowed", "Close ReadyShelf on the computer that runs it.")
+			return
+		}
+		s.message(w, r, 200, "ReadyShelf is closed", "You can close this page. To read your library again, open ReadyShelf.")
+		s.quit()
 	})
 	s.change(mux, "/stop", func(w http.ResponseWriter, r *http.Request) {
 		s.jobs.stop()

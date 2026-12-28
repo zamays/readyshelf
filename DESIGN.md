@@ -136,7 +136,7 @@ owner. Items marked **(GitHub)** need its automated checks.
 - [x] Oldest `kiwix-serve` that shows maps is 3.4.0 (3.3.0 and 3.2.0 cannot);
       warn when older
 
-### Phase 3: Browser interface (current)
+### Phase 3: Browser interface
 
 ReadyShelf serves its own pages, so one interface works on every system and on a
 Pi without a screen. No separate desktop toolkit.
@@ -171,18 +171,40 @@ displayed; stopping and re-offering a download worked; no outside requests.
 
 ### Phase 4: Installers
 
-- [ ] Windows installer, macOS app, Linux packages, Raspberry Pi package
-- [ ] Reader included, meeting the terms of Kiwix's GPL licence
-- [ ] **(GitHub)** Release builds from CI with checksums
-- [ ] Decide on code signing. Windows and Apple certificates cost money, so this
-      needs the owner's approval.
+- [x] Windows installer, macOS app, Linux packages, Raspberry Pi package.
+      CI installs and uses each one (32-bit Pi under emulation).
+- [ ] *(deferred, needs hardware or a person)* Installed by double-click on a
+      real Windows PC, Mac and Raspberry Pi, including the unsigned warnings
+- [x] Reader included, meeting the terms of Kiwix's GPL licence: licence text
+      and notice in every package, and `packaging/sources.sh` collects the
+      source to publish beside them. The list of sources was worked out from
+      the binaries; it has had no legal review.
+- [x] **(GitHub)** Release builds from CI with checksums. A `v*` tag prepares a
+      draft release; only the owner publishes. No tag has been made yet.
+- [x] Decide on code signing: unsigned for now (owner, 2026-12-27). Windows and
+      macOS warn when the app is opened. Look again before the public release.
 
-### Phase 5: Public release
+### Phase 5: Public release (current)
 
-- [ ] Version 1.0, user guide, contributor guide, security contact
-- [ ] Review every suggested resource: working, current, correctly described
-- [ ] Look for official Canadian resources to include, with permission to share
-- [ ] Final name check and licence confirmation by the owner
+- [x] User guide ([docs/GUIDE.md](docs/GUIDE.md)), contributor guide
+      (CONTRIBUTING.md) and security contact (SECURITY.md)
+- [ ] The owner turns on "Private vulnerability reporting" on GitHub, which
+      SECURITY.md relies on
+- [ ] Version 1.0 released. The version number is set; the owner publishes.
+- [ ] Ask Kiwix to confirm the reader's source list is complete
+      ([docs/ASK-KIWIX.md](docs/ASK-KIWIX.md))
+- [x] Review every suggested resource: working, current, correctly described.
+      On 2026-12-27 all 16 (with the world map) were in the catalog, had a
+      checksum and started downloading (`scripts/check-resources.sh`). Five
+      were opened and read; the others were checked by catalog entry only.
+      Oldest: MedlinePlus (2025-01) and the document collections (2024-2025),
+      whose documents can be decades old. No medical review of the content.
+- [x] Look for official Canadian resources to include, with permission to share.
+      None are in the Kiwix catalog. Canada.ca allows non-commercial copying but
+      not changes, and refuses automated downloads, so ReadyShelf links to the
+      official guides and bundles none.
+- [x] Final name check and licence confirmation by the owner: keep
+      "ReadyShelf"; MIT (2026-12-27). No trademark database was searched.
 
 ## Working rules
 
@@ -211,9 +233,7 @@ displayed; stopping and re-offering a download worked; no outside requests.
 
 ## Open questions for the owner
 
-1. Final name. "ReadyShelf" is a working name and has not been trademark checked.
-2. Licence. MIT is in place; confirm before the public release.
-3. Which Raspberry Pi model and drive will be used for testing?
+1. Which Raspberry Pi model and drive will be used for testing?
 
 ## Decision log
 
@@ -234,3 +254,9 @@ displayed; stopping and re-offering a download worked; no outside requests.
 | 2026-12-27 | The browser replaces the launch questions in the terminal | Usable without a terminal; `setup`, `update` and the other commands remain |
 | 2026-12-27 | Require Go 1.24 | Standard library password hashing |
 | 2026-12-27 | Save only a salted hash of the management password | Phase 3 requires a password; no other passwords are ever stored |
+| 2026-12-27 | Ship Kiwix's official 4.0.0 reader, unchanged, pinned by checksum | No need to build it; same program the live test uses |
+| 2026-12-27 | Publish the reader's source beside the installers | The simplest way to meet the GPL |
+| 2026-12-27 | Close button on the home page; no console or Dock window on Mac and Linux | Usable without a terminal |
+| 2026-12-27 | Installers stay unsigned for now | Owner's choice; certificates cost money |
+| 2026-12-27 | Link to Canadian official guides; do not bundle them | Stays current and within their terms |
+| 2026-12-27 | Keep the name ReadyShelf and the MIT licence | Owner's choice |

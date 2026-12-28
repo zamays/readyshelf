@@ -1,18 +1,24 @@
-# Starts ReadyShelf with a Raspberry Pi or other Linux computer.
-# 1. Copy the readyshelf program to /usr/local/bin
-# 2. Change User and the library folder below, and run "readyshelf setup" once
-# 3. sudo cp readyshelf.service /etc/systemd/system/
-#    sudo systemctl enable --now readyshelf
+# Starts ReadyShelf with a Raspberry Pi or other Linux computer, and serves the
+# library to the home network. The Linux package installs this file. Start it
+# for your user, for example "pi":
+#
+#   sudo systemctl enable --now readyshelf@pi
+#
+# The library is ReadyShelf in that user's home folder. For an external drive,
+# run "sudo systemctl edit readyshelf@pi" and add:
+#
+#   [Unit]
+#   RequiresMountsFor=/mnt/library
+#   [Service]
+#   Environment=READYSHELF_DIR=/mnt/library
 [Unit]
 Description=ReadyShelf offline library
 After=network.target
-# Wait for the external drive. Keep this the same as --dir below.
-RequiresMountsFor=/mnt/library
 
 [Service]
-User=pi
-ExecStart=/usr/local/bin/readyshelf --dir /mnt/library --lan --no-browser
-Restart=on-failure
+User=%i
+ExecStart=/usr/bin/readyshelf --lan --no-browser
+Restart=always
 RestartSec=10
 
 [Install]

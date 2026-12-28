@@ -7,7 +7,7 @@ ReadyShelf helps households prepare for a disruption to online services. It
 runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 
 > **Status: early development.** ReadyShelf is used in your web browser.
-> Installers are planned.
+> No release is published yet.
 
 ## What it does
 
@@ -27,14 +27,14 @@ The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
 ## Getting started
 
-1. Install Kiwix's reader, `kiwix-serve` (3.4.0 or newer for maps):
-   - Raspberry Pi OS, Debian, Ubuntu: `sudo apt install kiwix-tools`
-   - Windows, macOS and others: download `kiwix-tools` for your system from
-     [Kiwix](https://download.kiwix.org/release/kiwix-tools/) and unpack it in
-     the same folder as `readyshelf`
-2. Build ReadyShelf with [Go](https://go.dev/dl/) 1.24 or newer: `go build`
-3. Run `./readyshelf` (Windows: `readyshelf.exe`). Your browser opens; choose
-   what to download. Keep ReadyShelf running while you use it.
+Read the [user guide](docs/GUIDE.md).
+
+Installers for Windows, macOS, Linux and Raspberry Pi include everything; see
+[INSTALL.md](docs/INSTALL.md). No release has been published yet.
+
+To build from source you need [Go](https://go.dev/dl/) 1.24 or newer (`go
+build`) and Kiwix's `kiwix-serve` (3.4.0 or newer for maps) beside the program
+or on your PATH. To build the installers, see [build.sh](packaging/build.sh).
 
 Then **turn off your internet connection and open it again** to be sure
 everything you need is there.
@@ -81,17 +81,17 @@ Approximate sizes in December 2026:
 
 ## Raspberry Pi
 
-Use a 64-bit system and an external drive. To build for a Pi on another
-computer: `GOOS=linux GOARCH=arm64 go build` (32-bit: `GOARCH=arm`).
+Use an external drive, and install the `.deb` as in
+[INSTALL.md](docs/INSTALL.md#linux-and-raspberry-pi).
 
-    ./readyshelf --dir /mnt/library setup
-    ./readyshelf --dir /mnt/library --lan
+    readyshelf --dir /mnt/library setup
+    readyshelf --dir /mnt/library --lan
 
 `--lan` lets phones and computers on your network read the library, at the
 address it prints. Other devices can only read. To add or remove items from a
 phone, set a password on the Pi first:
 
-    ./readyshelf --dir /mnt/library password
+    readyshelf --dir /mnt/library password
 
 The connection on your home network is not encrypted, so use `--lan`, and sign
 in, only on a network you trust.
@@ -100,7 +100,7 @@ ReadyShelf uses two ports: 8090 for its own pages and 8091 for the downloaded
 content. Keeping them apart stops anything inside a download from changing your
 library. Open both if your Pi has a firewall.
 
-To start it with the Pi, see [packaging/readyshelf.service](packaging/readyshelf.service).
+To start it with the Pi, see [the service file](packaging/readyshelf.service).
 It never updates by itself. Updates are offered on the home page, or run
 `readyshelf --dir /mnt/library update`.
 
@@ -115,12 +115,10 @@ It never updates by itself. Updates are offered on the home page, or run
 
 ## Contributing
 
-The plan and current phase are in [DESIGN.md](DESIGN.md).
-
-Run `go vet ./... && go test ./...` before sending a change. Suggested resources
-are listed in [resources.go](resources.go); additions from official or widely
-reviewed sources are welcome, especially Canadian and French-language ones.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a
+security problem.
 
 ## License
 
-[MIT](LICENSE), for ReadyShelf's own code.
+[MIT](LICENSE), for ReadyShelf's own code. The installers include Kiwix's
+reader, which is GPL; see [the notice](packaging/NOTICE.txt).
