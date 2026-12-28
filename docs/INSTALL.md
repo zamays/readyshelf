@@ -3,8 +3,23 @@
 The reader is included: there is nothing else to install. You need the internet
 once, to download your library.
 
+## Download
+Open the [Releases page](https://github.com/zamays/readyshelf/releases). Under
+the newest version, open **Assets** and choose the file for your computer:
+
+| Your computer | File name ends with |
+|---|---|
+| Windows | `-windows-setup.exe` |
+| Mac with an M1 chip or newer | `-mac-apple.dmg` |
+| Mac with an Intel chip | `-mac-intel.dmg` |
+| Linux PC | `_amd64.deb` |
+| Raspberry Pi, 64-bit | `_arm64.deb` |
+| Raspberry Pi, 32-bit | `_armhf.deb` |
+
+You do not need the "Source code" or `reader-source` files.
+
 The installers are **not signed** yet, so Windows and macOS warn you about them.
-Check you got the file from https://github.com/zamays/readyshelf.
+Only use files from that page.
 
 ## Windows
 1. Run `readyshelf-…-windows-setup.exe`. If Windows says it protected your PC,
@@ -13,14 +28,12 @@ Check you got the file from https://github.com/zamays/readyshelf.
    browser; a black window stays open while it runs.
 
 ## Mac
-1. Open the `.dmg` for your chip (**apple** for M1 or newer, otherwise
-   **intel**) and drag ReadyShelf onto Applications.
+1. Open the `.dmg` you downloaded and drag ReadyShelf onto Applications.
 2. Open it. macOS will refuse the first time: go to **System Settings →
    Privacy & Security** and choose **Open Anyway**.
 
 ## Linux and Raspberry Pi
-Download the `.deb` for your computer (`amd64` for a PC, `arm64` for a 64-bit
-Pi, `armhf` for a 32-bit Pi), then:
+In the folder with the `.deb` you downloaded, run this, using its file name:
 
     sudo apt install ./readyshelf_…_arm64.deb
 

@@ -6,8 +6,8 @@ still read them when the internet is down.
 ReadyShelf helps households prepare for a disruption to online services. It
 runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 
-> **Status: early development.** ReadyShelf is used in your web browser.
-> No release is published yet.
+> **Status: early release, not yet version 1.0.** ReadyShelf is used in your web
+> browser.
 
 ## What it does
 
@@ -27,10 +27,12 @@ The content and the reader come from the [Kiwix](https://kiwix.org) project.
 
 ## Getting started
 
-Read the [user guide](docs/GUIDE.md).
+Download ReadyShelf from the
+[Releases page](https://github.com/zamays/readyshelf/releases), install it with
+[INSTALL.md](docs/INSTALL.md), then read the [user guide](docs/GUIDE.md).
 
-Installers for Windows, macOS, Linux and Raspberry Pi include everything; see
-[INSTALL.md](docs/INSTALL.md). No release has been published yet.
+The installers for Windows, macOS, Linux and Raspberry Pi include everything:
+you do not need Go or any other software.
 
 To build from source you need [Go](https://go.dev/dl/) 1.24 or newer (`go
 build`) and Kiwix's `kiwix-serve` (3.4.0 or newer for maps) beside the program
