@@ -16,6 +16,8 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Offers other resources: first aid, water and food, repairs, emergency planning
 - Opens in your web browser, with search, without the internet
 - Add, update, check and remove items from the browser, on a computer or a phone
+- Saves downloads where you choose, such as an external drive, and remembers
+  where they are
 - Checks for newer versions when it starts, and **never updates without asking**
 - Resumes interrupted downloads and verifies every file before using it
 - Creates a blank household plan to print and fill in
@@ -54,6 +56,7 @@ commands still work.
 | `readyshelf languages` | List Wikipedia languages with sizes |
 | `readyshelf search water` | Search everything Kiwix offers |
 | `readyshelf install fr maps_en_canada` | Download by language code or name |
+| `readyshelf install fr --to /mnt/drive/ReadyShelf` | Download into a folder you choose (also works with `setup`) |
 | `readyshelf check` | Show available updates |
 | `readyshelf update` | Install available updates |
 | `readyshelf remove NAME` | Delete an item |
@@ -97,6 +100,11 @@ phone, set a password on the Pi first:
 
 The connection on your home network is not encrypted, so use `--lan`, and sign
 in, only on a network you trust.
+
+`--dir` puts the whole library on the drive. To keep the list of items on the Pi
+and only the downloads on a drive, leave out `--dir` and add
+`--to /mnt/drive/ReadyShelf` when you run `setup` or `install`. Folders cannot be
+chosen from a phone. Stop the service before you unplug a drive.
 
 ReadyShelf uses two ports: 8090 for its own pages and 8091 for the downloaded
 content. Keeping them apart stops anything inside a download from changing your

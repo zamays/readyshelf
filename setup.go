@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
@@ -38,20 +37,21 @@ func (a *App) setup(ctx context.Context) error {
 			total += b.Size
 			fmt.Fprintf(a.out, "  %-45s %10s\n", b.Key(), humanSize(b.Size))
 		}
-		if err := os.MkdirAll(a.dir, 0o755); err != nil {
+		dir, err := a.newDownloadsDir()
+		if err != nil {
 			return err
 		}
 		for _, b := range chosen {
-			if err := a.checkFileSize(b.Key(), b.Size); err != nil {
+			if err := a.checkFileSize(dir, b.Key(), b.Size); err != nil {
 				return err
 			}
 		}
-		fmt.Fprintf(a.out, "Total %s, into %s", humanSize(total), a.dir)
-		if free, ok := a.freeSpace(a.dir); ok {
+		fmt.Fprintf(a.out, "Total %s, into %s", humanSize(total), dir)
+		if free, ok := a.freeSpace(existing(dir)); ok {
 			fmt.Fprintf(a.out, " (%s free)", humanSize(free))
 			if free < total {
 				fmt.Fprintln(a.out)
-				return fmt.Errorf("not enough space; choose less, or use another drive with --dir")
+				return fmt.Errorf("not enough space; choose less, or use another drive with --to")
 			}
 		}
 		fmt.Fprintln(a.out)
@@ -70,6 +70,26 @@ func (a *App) setup(ctx context.Context) error {
 		}
 	}
 	return a.installAll(ctx, chosen)
+}
+
+// newDownloadsDir is where setup will save: the folder given with --to, or the
+// one used last.
+func (a *App) newDownloadsDir() (string, error) {
+	if a.saveTo != "" {
+		if sameFolder(a.saveTo, a.dir) {
+			return a.dir, nil
+		}
+		return a.saveTo, checkFolder(a.saveTo)
+	}
+	l, err := a.LoadLibrary()
+	if err != nil {
+		return "", err
+	}
+	dir, ok := a.folder(l, l.LastFolder)
+	if !ok {
+		return "", fmt.Errorf("the folder you used last (%s) is not connected; connect it, or choose another with --to", l.Folders[l.LastFolder])
+	}
+	return dir, nil
 }
 
 func (a *App) askLanguages(ctx context.Context, books []Book) ([]Book, error) {

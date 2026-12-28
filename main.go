@@ -49,6 +49,8 @@ Usage: readyshelf [command]
 
 Options:
   --dir PATH          Library folder (or set READYSHELF_DIR)
+  --to PATH           With setup or install: folder for new downloads, such as
+                      one on an external drive. It is remembered.
   --edition NAME      maxi (images), nopic (no images) or mini (introductions)
   --port N            Port for ReadyShelf, default 8090 (content uses N+1)
   --lan               Let other devices on your network read the library
@@ -70,8 +72,11 @@ type App struct {
 	// deleteFirst lists items whose old copy the user agreed, on a web page,
 	// to delete before downloading.
 	deleteFirst map[string]bool
-	freeSpace   func(dir string) (int64, bool)
-	isFAT32     func(dir string) bool
+	// saveTo is the folder chosen for new downloads; empty means the last one.
+	saveTo    string
+	freeSpace func(dir string) (int64, bool)
+	isFAT32   func(dir string) bool
+	drives    func() []string // the extra drives now connected
 }
 
 // input reads lines without blocking cancellation.
@@ -144,6 +149,7 @@ func run(ctx context.Context, argv []string) error {
 	flags := flag.NewFlagSet("readyshelf", flag.ContinueOnError)
 	flags.Usage = func() { fmt.Print(usage) }
 	dir := flags.String("dir", defaultDir(), "")
+	to := flags.String("to", "", "")
 	edition := flags.String("edition", "", "")
 	port := flags.Int("port", 8090, "")
 	lan := flags.Bool("lan", false, "")
@@ -172,8 +178,12 @@ func run(ctx context.Context, argv []string) error {
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20,
-		freeSpace: freeSpace, isFAT32: isFAT32,
+		freeSpace: freeSpace, isFAT32: isFAT32, drives: drives,
 	}
+	if path := cleanPath(*to); path != "" {
+		a.saveTo = fullPath(path)
+	}
+	a.reconnect()
 	command := ""
 	if len(args) > 0 {
 		command, args = args[0], args[1:]
@@ -256,8 +266,11 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		return err
 	}
 	for _, b := range l.Books {
-		if _, err := os.Stat(a.path(filepath.Base(b.File))); err != nil {
-			fmt.Fprintf(a.out, "Warning: %s is missing from %s\n", b.File, a.dir)
+		name, connected := a.locate(l, b)
+		if !connected {
+			fmt.Fprintf(a.out, "Note: %s is on a drive that is not connected (%s)\n", b.Key(), l.Folders[b.Folder])
+		} else if _, err := os.Stat(name); err != nil {
+			fmt.Fprintf(a.out, "Warning: %s is missing from %s\n", b.File, filepath.Dir(name))
 		}
 	}
 
@@ -350,25 +363,39 @@ func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 		if err != nil {
 			return err
 		}
+		a.relocate(l)
 		a.cleanObsolete(l)
+		// An update goes where the item already is, and nowhere else.
 		old := l.Find(b.Key())
+		id := l.PendingFolders[b.Key()]
+		if old != nil {
+			id = old.Folder
+		}
+		dir, connected := a.folder(l, id)
 		if !again && old != nil && old.Version >= b.Version {
-			if _, err := os.Stat(a.path(old.File)); err == nil {
-				fmt.Fprintf(a.out, "%s %s is already installed.\n", b.Key(), old.Version)
+			note := ""
+			if !connected {
+				note = " on a drive that is not connected"
+			}
+			if !connected || a.present(l, *old) {
+				fmt.Fprintf(a.out, "%s %s is already installed%s.\n", b.Key(), old.Version, note)
 				l.dropPending(b.Key())
 				return a.saveLibrary(l)
 			}
+		}
+		if !connected {
+			return a.notConnected(l, b.Key(), id)
 		}
 		fmt.Fprintf(a.out, "Downloading %s %s (%s)\n", b.Key(), b.Version, humanSize(b.Size))
 		size, sum, mirrors, err := a.fetchMetalink(ctx, b)
 		if err != nil {
 			return err
 		}
-		if err := a.checkFileSize(b.File, size); err != nil {
+		if err := a.checkFileSize(dir, b.File, size); err != nil {
 			return err
 		}
 		if old != nil {
-			deleted, err := a.makeRoom(ctx, l, *old, b, size)
+			deleted, err := a.makeRoom(ctx, l, dir, *old, b, size)
 			if err != nil {
 				return err
 			}
@@ -376,21 +403,23 @@ func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 				old = nil
 			}
 		}
-		if err := a.download(ctx, b, size, sum, mirrors); err != nil {
+		if err := a.download(ctx, dir, b, size, sum, mirrors); err != nil {
 			return err
 		}
-		now := Installed{Name: b.Name, Title: b.Title, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum}
+		now := Installed{Name: b.Name, Title: b.Title, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum, Folder: id}
 		oldFile := ""
 		if old != nil {
 			oldFile, *old = old.File, now
 		} else {
 			l.Books = append(l.Books, now)
 		}
+		// A deletion still waiting must not take the file just downloaded.
+		l.Obsolete = slices.DeleteFunc(l.Obsolete, func(f string) bool { return f == entry(id, b.File) })
 		l.dropPending(b.Key())
-		a.removeParts(b.Key())
+		a.removeAllParts(l, b.Key())
 		fmt.Fprintf(a.out, "Verified and installed %s %s.\n", b.Key(), b.Version)
 		if oldFile != "" && oldFile != b.File {
-			return a.retire(l, oldFile)
+			return a.retire(l, entry(id, oldFile))
 		}
 		return a.saveLibrary(l)
 	})
@@ -398,16 +427,16 @@ func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 
 // makeRoom offers to delete the old copy when the drive cannot hold both. It
 // does nothing, and asks nothing, when there is room.
-func (a *App) makeRoom(ctx context.Context, l *Library, old Installed, b Book, size int64) (bool, error) {
-	free, ok := a.freeSpace(a.dir)
+func (a *App) makeRoom(ctx context.Context, l *Library, dir string, old Installed, b Book, size int64) (bool, error) {
+	free, ok := a.freeSpace(dir)
 	if !ok {
 		return false, nil
 	}
 	var have, oldSize int64
-	if st, err := os.Stat(a.path(b.File + ".part")); err == nil {
+	if st, err := os.Stat(filepath.Join(dir, b.File+".part")); err == nil {
 		have = st.Size()
 	}
-	if st, err := os.Stat(a.path(old.File)); err == nil {
+	if st, err := os.Stat(filepath.Join(dir, old.File)); err == nil {
 		oldSize = st.Size()
 	}
 	need := size - have
@@ -426,27 +455,53 @@ func (a *App) makeRoom(ctx context.Context, l *Library, old Installed, b Book, s
 		}
 	}
 	// Remember the download before deleting, so it is offered again if it fails.
+	a.describeFolders(l) // so the folder is still recognised once emptied
 	l.Books = slices.DeleteFunc(l.Books, func(x Installed) bool { return x.Key() == old.Key() })
-	if !slices.Contains(l.Pending, b.Key()) {
-		l.Pending = append(l.Pending, b.Key())
-	}
-	return true, a.retire(l, old.File)
+	l.addPending(b.Key(), old.Folder)
+	return true, a.retire(l, entry(old.Folder, old.File))
+}
+
+// noteChoices records every chosen download, and the folder each is for, before
+// any starts, so an interruption loses none of them.
+func (a *App) noteChoices(books []Book) error {
+	return a.withLock(func() error {
+		l, err := a.LoadLibrary()
+		if err != nil {
+			return err
+		}
+		a.relocate(l)
+		var chosen *string
+		for _, b := range books {
+			key := b.Key()
+			folder, unfinished := l.PendingFolders[key], slices.Contains(l.Pending, key)
+			switch {
+			case l.Find(key) != nil:
+				folder = "" // it stays where it is
+			case a.saveTo != "":
+				if chosen == nil {
+					id, err := a.useFolder(l, a.saveTo)
+					if err != nil {
+						return err
+					}
+					chosen, l.LastFolder = &id, id
+				}
+				folder = *chosen
+			case !unfinished:
+				folder = l.LastFolder
+			}
+			l.addPending(key, folder)
+		}
+		return a.saveLibrary(l)
+	})
 }
 
 // installAll keeps going after a failure, so one bad item does not cost the
-// rest. It first notes every choice, so an interruption loses none of them.
+// rest.
 func (a *App) installAll(ctx context.Context, books []Book) error {
 	if len(books) == 0 {
 		return nil
 	}
-	err := a.changeLibrary(func(l *Library) {
-		for _, b := range books {
-			if !slices.Contains(l.Pending, b.Key()) {
-				l.Pending = append(l.Pending, b.Key())
-			}
-		}
-	})
-	if err != nil {
+	if err := a.noteChoices(books); err != nil {
 		return err
 	}
 	failed := 0
@@ -521,6 +576,10 @@ func (a *App) updateNames(ctx context.Context, names []string) error {
 	var books []Book
 	for _, u := range updates {
 		if len(names) == 0 && !u.Skipped || wanted[u.Old.Key()] {
+			if _, ok := a.folder(l, u.Old.Folder); !ok {
+				fmt.Fprintf(a.out, "%s was not updated: its drive is not connected.\n", u.Old.Key())
+				continue
+			}
 			books = append(books, u.New)
 		}
 	}
@@ -533,22 +592,22 @@ func (a *App) remove(names []string) error {
 		if err != nil {
 			return err
 		}
+		a.relocate(l)
 		for _, n := range names {
 			b, err := findInstalled(l, n)
 			if err != nil {
 				return err
 			}
-			var keep []Installed
-			for _, x := range l.Books {
-				if x.Key() != b.Key() {
-					keep = append(keep, x)
-				}
-			}
-			l.Books = keep
-			if err := a.retire(l, b.File); err != nil {
+			_, connected := a.folder(l, b.Folder)
+			a.describeFolders(l) // so the folder is still recognised once emptied
+			l.Books = slices.DeleteFunc(l.Books, func(x Installed) bool { return x.Key() == b.Key() })
+			if err := a.retire(l, entry(b.Folder, b.File)); err != nil {
 				return err
 			}
 			fmt.Fprintf(a.out, "Removed %s.\n", b.Key())
+			if !connected {
+				fmt.Fprintln(a.out, "Its drive is not connected. The file will be deleted the next time it is.")
+			}
 		}
 		return nil
 	})
@@ -563,7 +622,14 @@ func (a *App) printInstalled() error {
 		fmt.Fprintln(a.out, "Nothing installed yet. Run \"readyshelf setup\".")
 	}
 	for _, b := range l.Books {
-		fmt.Fprintf(a.out, "%-45s %-9s %9s\n", b.Key(), b.Version, humanSize(b.Size))
+		where := ""
+		if b.Folder != "" {
+			where = "  " + l.Folders[b.Folder]
+			if _, ok := a.folder(l, b.Folder); !ok {
+				where += " (not connected)"
+			}
+		}
+		fmt.Fprintf(a.out, "%-45s %-9s %9s%s\n", b.Key(), b.Version, humanSize(b.Size), where)
 	}
 	return nil
 }

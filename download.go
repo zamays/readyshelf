@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -67,20 +68,21 @@ func (a *App) fetchMetalink(ctx context.Context, b Book) (size int64, sha string
 const fat32Limit = 1<<32 - 1
 
 // checkFileSize explains a FAT32 drive before hours are spent downloading.
-func (a *App) checkFileSize(name string, size int64) error {
-	if size > fat32Limit && a.isFAT32(a.dir) {
-		return fmt.Errorf("%s is %s, but %s is on a FAT32 drive, which cannot hold files over 4 GB; use a drive formatted as exFAT, NTFS or ext4 (reformatting erases it)", name, humanSize(size), a.dir)
+func (a *App) checkFileSize(dir, name string, size int64) error {
+	if size > fat32Limit && a.isFAT32(existing(dir)) {
+		return fmt.Errorf("%s is %s, but %s is on a FAT32 drive, which cannot hold files over 4 GB; use a drive formatted as exFAT, NTFS or ext4 (reformatting erases it)", name, humanSize(size), dir)
 	}
 	return nil
 }
 
-// download fetches and verifies a file, leaving it under its final name. An
-// interrupted download stays in a .part file and continues next time.
-func (a *App) download(ctx context.Context, b Book, size int64, want string, mirrors []string) error {
-	if err := a.checkFileSize(b.File, size); err != nil {
+// download fetches and verifies a file, leaving it in dir under its final name.
+// An interrupted download stays in a .part file and continues next time.
+func (a *App) download(ctx context.Context, dir string, b Book, size int64, want string, mirrors []string) error {
+	if err := a.checkFileSize(dir, b.File, size); err != nil {
 		return err
 	}
-	part := a.path(b.File + ".part")
+	final := filepath.Join(dir, b.File)
+	part := final + ".part"
 	f, err := os.OpenFile(part, os.O_CREATE|os.O_RDWR, 0o644)
 	if err != nil {
 		return err
@@ -103,12 +105,12 @@ func (a *App) download(ctx context.Context, b Book, size int64, want string, mir
 	if err != nil {
 		return err
 	}
-	if free, ok := a.freeSpace(a.dir); ok && free < size-done {
+	if free, ok := a.freeSpace(dir); ok && free < size-done {
 		if done == 0 {
 			f.Close() // Windows cannot delete an open file
 			os.Remove(part)
 		}
-		return fmt.Errorf("not enough space in %s: %s needed, %s free", a.dir, humanSize(size-done), humanSize(free))
+		return fmt.Errorf("not enough space in %s: %s needed, %s free", dir, humanSize(size-done), humanSize(free))
 	}
 
 	p := &progress{out: a.out, report: a.onProgress, total: size, started: time.Now(), first: done}
@@ -155,7 +157,7 @@ func (a *App) download(ctx context.Context, b Book, size int64, want string, mir
 		os.Remove(part)
 		return errors.New("the downloaded file is damaged (wrong checksum), so it was discarded; please try again")
 	}
-	if err := os.Rename(part, a.path(b.File)); err != nil {
+	if err := os.Rename(part, final); err != nil {
 		return fmt.Errorf("could not replace %s; close ReadyShelf in other windows and run this again (nothing needs downloading twice): %w", b.File, err)
 	}
 	return nil

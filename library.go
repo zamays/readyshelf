@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -22,22 +23,106 @@ type Installed struct {
 	Size    int64  `json:"size"`
 	SHA256  string `json:"sha256,omitempty"`
 	Skipped string `json:"skipped_version,omitempty"`
+	// Folder identifies where the file is; empty means the library folder.
+	Folder string `json:"folder,omitempty"`
 }
 
 func (i Installed) Key() string { return bookKey(i.Name, i.Edition) }
 
-// Library is the saved state, kept in library.json beside the books.
+// Library is the saved state, kept in library.json in the library folder.
 type Library struct {
 	Books []Installed `json:"books"`
-	// Obsolete lists files that could not be deleted yet. Windows refuses to
-	// delete a file while the reader has it open.
+	// Obsolete lists files that could not be deleted yet: their drive is not
+	// connected, or Windows will not delete a file the reader has open.
 	Obsolete []string `json:"obsolete,omitempty"`
 	// Pending lists the keys of chosen downloads that have not finished.
 	Pending []string `json:"pending,omitempty"`
+	// PendingFolders says where each of those goes, if not the library folder.
+	PendingFolders map[string]string `json:"pending_folders,omitempty"`
+	// Folders maps the ID of each other folder to where it was last seen.
+	Folders map[string]string `json:"folders,omitempty"`
+	// LastFolder is offered first for the next download.
+	LastFolder string `json:"last_folder,omitempty"`
+}
+
+// addPending notes a chosen download and the folder it is for.
+func (l *Library) addPending(key, folder string) {
+	if !slices.Contains(l.Pending, key) {
+		l.Pending = append(l.Pending, key)
+	}
+	delete(l.PendingFolders, key)
+	if folder != "" {
+		if l.PendingFolders == nil {
+			l.PendingFolders = map[string]string{}
+		}
+		l.PendingFolders[key] = folder
+	}
 }
 
 func (l *Library) dropPending(key string) {
 	l.Pending = slices.DeleteFunc(l.Pending, func(k string) bool { return k == key })
+	delete(l.PendingFolders, key)
+}
+
+// reassign moves everything recorded for one folder ID to another.
+func (l *Library) reassign(from, to, dir string) {
+	delete(l.Folders, from)
+	if to != "" {
+		l.Folders[to] = dir
+	}
+	for i := range l.Books {
+		if l.Books[i].Folder == from {
+			l.Books[i].Folder = to
+		}
+	}
+	for key, id := range l.PendingFolders {
+		if id == from {
+			l.addPending(key, to)
+		}
+	}
+	for i, f := range l.Obsolete {
+		if id, name := splitEntry(f); id == from {
+			l.Obsolete[i] = entry(to, name)
+		}
+	}
+	if l.LastFolder == from {
+		l.LastFolder = to
+	}
+}
+
+// pruneFolders forgets folders that nothing refers to.
+func (l *Library) pruneFolders() {
+	used := map[string]bool{l.LastFolder: true}
+	for _, b := range l.Books {
+		used[b.Folder] = true
+	}
+	for _, id := range l.PendingFolders {
+		used[id] = true
+	}
+	for _, f := range l.Obsolete {
+		id, _ := splitEntry(f)
+		used[id] = true
+	}
+	maps.DeleteFunc(l.Folders, func(id, _ string) bool { return !used[id] })
+}
+
+// An obsolete entry is a file name, after its folder's ID and a slash if it is
+// not in the library folder. A name ending in partEntry stands for the
+// unfinished downloads of a book.
+const partEntry = ".part"
+
+func entry(folder, name string) string {
+	if folder == "" {
+		return name
+	}
+	return folder + "/" + name
+}
+
+func splitEntry(s string) (folder, name string) {
+	if folder, name, ok := strings.Cut(s, "/"); ok {
+		return folder, filepath.Base(name)
+	}
+	return "", filepath.Base(s)
 }
 
 func (l *Library) Find(key string) *Installed {
@@ -70,6 +155,8 @@ func (a *App) LoadLibrary() (*Library, error) {
 // saveLibrary replaces library.json in one step, so a crash cannot leave a
 // half-written file.
 func (a *App) saveLibrary(l *Library) error {
+	a.describeFolders(l)
+	l.pruneFolders()
 	data, err := json.MarshalIndent(l, "", "  ")
 	if err != nil {
 		return err
@@ -134,16 +221,28 @@ func (a *App) retire(l *Library, file string) error {
 	}
 }
 
-// cleanObsolete deletes leftovers and reports whether none remain.
+// cleanObsolete deletes leftovers and reports whether all those within reach
+// are gone. Those on a drive that is not connected wait for it.
 func (a *App) cleanObsolete(l *Library) bool {
 	var left []string
+	all := true
 	for _, f := range l.Obsolete {
-		if err := os.Remove(a.path(filepath.Base(f))); err != nil && !errors.Is(err, os.ErrNotExist) {
+		id, name := splitEntry(f)
+		dir, ok := a.folder(l, id)
+		if !ok {
 			left = append(left, f)
+			continue
+		}
+		if key, ok := strings.CutSuffix(name, partEntry); ok {
+			removeParts(dir, key)
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			left, all = append(left, f), false
 		}
 	}
 	l.Obsolete = left
-	return len(left) == 0
+	return all
 }
 
 // changeLibrary applies one change to the saved library.
@@ -160,14 +259,38 @@ func (a *App) changeLibrary(change func(l *Library)) error {
 
 var partSuffix = regexp.MustCompile(`^_\d{4}-\d{2}[a-z]?\.zim\.part$`)
 
-// removeParts deletes unfinished downloads of any version of a book.
-func (a *App) removeParts(key string) {
-	entries, _ := os.ReadDir(a.dir)
+// removeParts deletes unfinished downloads of any version of a book in dir.
+func removeParts(dir, key string) {
+	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		if rest, ok := strings.CutPrefix(e.Name(), key); ok && partSuffix.MatchString(rest) {
-			os.Remove(a.path(e.Name()))
+			os.Remove(filepath.Join(dir, e.Name()))
 		}
 	}
+}
+
+// removeAllParts does so in every folder that is connected.
+func (a *App) removeAllParts(l *Library, key string) {
+	removeParts(a.dir, key)
+	for id := range l.Folders {
+		if dir, ok := a.folder(l, id); ok {
+			removeParts(dir, key)
+		}
+	}
+}
+
+// discard forgets an unfinished download and deletes what was fetched, now or
+// when its drive is next connected.
+func (a *App) discard(l *Library, key string) {
+	id := l.PendingFolders[key]
+	if old := l.Find(key); old != nil {
+		id = old.Folder
+	}
+	if _, ok := a.folder(l, id); !ok {
+		l.Obsolete = append(l.Obsolete, entry(id, key+partEntry))
+	}
+	l.dropPending(key)
+	a.removeAllParts(l, key)
 }
 
 // Update pairs an installed book with a newer one from the catalog.

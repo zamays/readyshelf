@@ -17,6 +17,9 @@ import (
 type shelfItem struct {
 	Key, Label, Size, Version, Link string
 	Missing, Searchable             bool
+	Away                            bool   // its drive is not connected
+	Folder                          string // for managers, when not the library folder
+	Find                            string // folder ID to look for, when Away
 }
 
 type updateNotice struct{ Key, Label, Version, Size string }
@@ -31,7 +34,8 @@ type homeData struct {
 	Warning, ReaderError string
 	Addresses            []string
 	Dir                  string
-	CanQuit              bool
+	Elsewhere            bool // some items are in other folders
+	CanQuit, AddFolder   bool
 }
 
 func (s *web) home(w http.ResponseWriter, r *http.Request) {
@@ -48,11 +52,19 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	_, err = os.Stat(s.a.path(checklistFile))
 	d.PDF = err == nil
 	content := s.address(r, s.contentPort)
+	_, manages := s.guard.manager(r)
 	for _, b := range l.Books {
-		_, err := os.Stat(s.a.path(filepath.Base(b.File)))
+		name, connected := s.a.locate(l, b)
+		_, err := os.Stat(name)
 		item := shelfItem{Key: b.Key(), Label: s.installedLabel(b), Size: humanSize(b.Size), Version: b.Version,
-			Link: content + "/viewer#" + b.Key(), Missing: err != nil,
-			Searchable: err == nil && !strings.HasPrefix(b.Name, mapPrefix)}
+			Link: content + "/viewer#" + b.Key(), Missing: connected && err != nil, Away: !connected,
+			Searchable: connected && err == nil && !strings.HasPrefix(b.Name, mapPrefix)}
+		if manages && b.Folder != "" {
+			item.Folder, d.Elsewhere = l.Folders[b.Folder], true
+			if item.Away && local(r) {
+				item.Find = b.Folder
+			}
+		}
 		d.Items = append(d.Items, item)
 		if item.Searchable {
 			d.Searchable = append(d.Searchable, item)
@@ -65,6 +77,9 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	if books != nil {
 		updates, _ := findUpdates(l, books)
 		for _, u := range updates {
+			if _, ok := s.a.folder(l, u.Old.Folder); !ok {
+				continue // nothing can be done until its drive is connected
+			}
 			s.mu.Lock()
 			later := s.dismissed[u.New.Key()+" "+u.New.Version]
 			s.mu.Unlock()
@@ -76,9 +91,10 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	if !d.Job.Running {
 		d.Pending = l.Pending
 	}
-	if _, ok := s.guard.manager(r); ok {
+	if manages {
 		d.Dir = s.a.dir
 		d.CanQuit = s.quit != nil && local(r)
+		d.AddFolder = local(r)
 		if s.lan {
 			d.Addresses = lanAddresses(s.port)
 		}
@@ -203,49 +219,83 @@ func chosen(books []Book, keys []string) []Book {
 
 type reviewItem struct {
 	Key, Label, Size, Problem string
-	DeleteFirst               bool // only possible after deleting the old copy
+	Folder                    string // when it goes somewhere other than Dir
+	DeleteFirst               bool   // only possible after deleting the old copy
 }
 
 type reviewData struct {
 	Items            []reviewItem
 	Total, Free, Dir string
+	Options          []folderOption // other places new downloads could go
+	Note             string
 	Checklist, Ready bool
 	Missing          int // chosen things Kiwix no longer offers
 }
 
-// plan works out whether the chosen downloads fit, one after another.
-func (s *web) plan(l *Library, books []Book) reviewData {
-	d := reviewData{Dir: s.a.dir, Ready: true}
-	os.MkdirAll(s.a.dir, 0o755)
-	free, known := s.a.freeSpace(s.a.dir)
-	if known {
-		d.Free = humanSize(free)
+// plan works out whether the chosen downloads fit, one after another. New ones
+// go to dest, except that with resume set, unfinished ones stay where they are.
+func (s *web) plan(l *Library, books []Book, dest string, resume bool) reviewData {
+	d := reviewData{Dir: dest, Ready: true}
+	type space struct {
+		free  int64
+		known bool
+	}
+	spaces := map[string]*space{}
+	in := func(dir string) *space {
+		if spaces[dir] == nil {
+			free, known := s.a.freeSpace(existing(dir))
+			spaces[dir] = &space{free, known}
+		}
+		return spaces[dir]
 	}
 	var total int64
 	for _, b := range books {
 		total += b.Size
 		item := reviewItem{Key: b.Key(), Label: s.bookLabel(b), Size: humanSize(b.Size)}
+		dir, connected := dest, true
+		prev := l.Find(b.Key())
+		switch {
+		case prev != nil:
+			dir, connected = s.a.folder(l, prev.Folder)
+		case resume && slices.Contains(l.Pending, b.Key()):
+			dir, connected = s.a.folder(l, l.PendingFolders[b.Key()])
+		default:
+			connected = !away(s.a, l, dest)
+		}
+		if !sameFolder(dir, dest) {
+			item.Folder = dir
+		}
+		if !connected {
+			item.Problem, d.Ready = "The drive this goes to is not connected. Connect it, then try again.", false
+			d.Items = append(d.Items, item)
+			continue
+		}
 		var have, old int64
-		if st, err := os.Stat(s.a.path(b.File + ".part")); err == nil {
+		if st, err := os.Stat(filepath.Join(dir, b.File+".part")); err == nil {
 			have = st.Size()
 		}
-		if prev := l.Find(b.Key()); prev != nil {
-			if st, err := os.Stat(s.a.path(filepath.Base(prev.File))); err == nil {
+		if prev != nil {
+			if st, err := os.Stat(filepath.Join(dir, filepath.Base(prev.File))); err == nil {
 				old = st.Size()
 			}
 		}
-		need := b.Size - have
-		if err := s.a.checkFileSize(b.Key(), b.Size); err != nil {
+		need, sp := b.Size-have, in(dir)
+		if err := s.a.checkFileSize(dir, b.Key(), b.Size); err != nil {
 			item.Problem, d.Ready = err.Error(), false
-		} else if !known || free >= need {
-			free -= b.Size - have - old
-		} else if old > 0 && free+old >= need {
+		} else if !sp.known || sp.free >= need {
+			sp.free -= b.Size - have - old
+		} else if old > 0 && sp.free+old >= need {
 			item.DeleteFirst = true
-			free += old - need
+			sp.free += old - need
 		} else {
 			item.Problem, d.Ready = "Not enough free space. Choose less, or use a bigger drive.", false
 		}
 		d.Items = append(d.Items, item)
+	}
+	if !away(s.a, l, dest) {
+		if free, ok := s.a.freeSpace(existing(dest)); ok {
+			d.Free = humanSize(free)
+		}
 	}
 	d.Total = humanSize(total)
 	return d
@@ -269,12 +319,15 @@ func (s *web) review(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	found := chosen(books, keys)
-	d := s.plan(l, found)
+	d := s.offer(l, found, "", local(r))
 	d.Checklist, d.Missing = checklist, len(keys)-len(found)
 	s.render(w, r, 200, "review", "Check before downloading", d)
 }
 
-type removeData struct{ Key, Label, Size string }
+type removeData struct {
+	Key, Label, Size string
+	Away             bool
+}
 
 func (s *web) confirmRemove(w http.ResponseWriter, r *http.Request) {
 	l, err := s.a.LoadLibrary()
@@ -287,7 +340,8 @@ func (s *web) confirmRemove(w http.ResponseWriter, r *http.Request) {
 		s.message(w, r, 404, "Not found", "That is not in your library.")
 		return
 	}
-	s.render(w, r, 200, "remove", "Remove", removeData{b.Key(), s.installedLabel(*b), humanSize(b.Size)})
+	_, connected := s.a.folder(l, b.Folder)
+	s.render(w, r, 200, "remove", "Remove", removeData{b.Key(), s.installedLabel(*b), humanSize(b.Size), !connected})
 }
 
 const busyText = "A download or check is still running. Wait for it to finish, or stop it on the progress page."
@@ -329,8 +383,15 @@ func (s *web) changes(mux *http.ServeMux) {
 		for _, k := range r.PostForm["deletefirst"] {
 			agreed[k] = true
 		}
+		folder := cleanPath(r.PostFormValue("other"))
+		if folder == "" {
+			folder = r.PostFormValue("folder")
+		}
+		if folder != "" && s.reviewAgain(w, r, books, folder, checklist) {
+			return
+		}
 		s.start(w, r, "Downloading", func(ctx context.Context, a *App) error {
-			a.deleteFirst = agreed
+			a.deleteFirst, a.saveTo = agreed, folder
 			var errs []error
 			if checklist {
 				errs = append(errs, a.savePlan(), a.saveChecklist(ctx))
@@ -423,8 +484,7 @@ func (s *web) changes(mux *http.ServeMux) {
 		s.edit(w, r, func() error {
 			return s.a.changeLibrary(func(l *Library) {
 				if slices.Contains(l.Pending, key) {
-					l.dropPending(key)
-					s.a.removeParts(key)
+					s.a.discard(l, key)
 				}
 			})
 		})

@@ -1,0 +1,23 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{if .Error}}<p class="notice warn">{{.Error}}</p>{{end}}
+{{if .ID}}
+<p>ReadyShelf last saw these in <strong>{{.Where}}</strong>:</p>
+<ul>{{range .Titles}}<li>{{.}}</li>{{end}}</ul>
+<p>Connect the drive they are on. If you moved the folder, type where it is now.</p>
+{{else}}
+<p>Use downloads that are already in a folder, such as a drive that ReadyShelf filled on another computer. Nothing on it is copied or deleted.</p>
+{{end}}
+<form method="post" action="/folder">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <input type="hidden" name="id" value="{{.ID}}">
+  {{if .Found}}<fieldset>
+    <legend>Found on your drives</legend>
+    {{range .Found}}<label class="choice"><input type="radio" name="folder" value="{{.Path}}"{{if .Selected}} checked{{end}}> <span>{{.Path}}</span></label>{{end}}
+  </fieldset>{{end}}
+  <label for="other">{{if .Found}}Or another folder{{else}}Folder{{end}}</label>
+  <input id="other" name="other" type="text" autocomplete="off" spellcheck="false">
+  <div class="actions"><button>{{if .ID}}Use this folder{{else}}Add it{{end}}</button> <a class="button quiet" href="/">Cancel</a></div>
+</form>
+{{end}}
+{{end}}

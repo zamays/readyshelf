@@ -140,13 +140,13 @@ func TestOtherDevicesCannotChangeWithoutPassword(t *testing.T) {
 			t.Errorf("read-only page shows %q", secret)
 		}
 	}
-	for _, path := range []string{"/add", "/review?item=x", "/remove?item=x", "/status", "/status.json"} {
+	for _, path := range []string{"/add", "/review?item=x", "/remove?item=x", "/folder", "/status", "/status.json"} {
 		if w := send(h, "GET", phone, lan, path, "", nil); w.Code != http.StatusForbidden {
 			t.Errorf("GET %s: %d", path, w.Code)
 		}
 	}
 	remove := url.Values{"item": {"wikipedia_en_all_nopic"}, "token": {s.guard.localToken}} // even a stolen token
-	for _, path := range []string{"/download", "/remove", "/verify", "/repair", "/stop", "/skip", "/later", "/forget", "/checklist"} {
+	for _, path := range []string{"/download", "/remove", "/verify", "/repair", "/stop", "/skip", "/later", "/forget", "/checklist", "/folder"} {
 		if w := send(h, "POST", phone, lan, path, origin, remove); w.Code != http.StatusForbidden {
 			t.Errorf("POST %s: %d", path, w.Code)
 		}

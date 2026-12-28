@@ -40,9 +40,12 @@
 {{range .Items}}
   <li>
     <div>
-      {{if .Missing}}<strong>{{.Label}}</strong> <span class="warn">File is missing</span>
+      {{if .Away}}<strong>{{.Label}}</strong> <span class="warn">Not connected</span>
+      {{else if .Missing}}<strong>{{.Label}}</strong> <span class="warn">File is missing</span>
       {{else}}<a class="open" href="{{.Link}}">{{.Label}}</a>{{end}}
       <span class="small">{{.Size}}, {{.Version}}</span>
+      {{if .Folder}}<span class="small">In {{.Folder}}</span>{{end}}
+      {{if .Away}}<span class="small">Connect the drive it is on, then reload this page.{{if .Find}} <a href="/folder?id={{.Find}}">Find it</a>{{end}}</span>{{end}}
     </div>
     {{if $v.Manager}}<a class="small" href="/remove?item={{.Key}}">Remove<span class="hidden"> {{.Label}}</span></a>{{end}}
   </li>
@@ -69,7 +72,8 @@
 </ul>
 
 {{if .Addresses}}<h2>On other devices</h2><ul>{{range .Addresses}}<li>{{.}}</li>{{end}}</ul>{{end}}
-{{if .Dir}}<p class="small">Files are kept in {{.Dir}}</p>{{end}}
+{{if .Dir}}<p class="small">Files are kept in {{.Dir}}{{if .Elsewhere}} unless another folder is shown above{{end}}</p>{{end}}
+{{if .AddFolder}}<p class="small"><a href="/folder">Add a folder of downloads</a> from a drive or another computer</p>{{end}}
 {{if .CanQuit}}<form method="post" action="/quit" class="actions"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Close ReadyShelf</button></form>{{end}}
 {{end}}
 {{end}}

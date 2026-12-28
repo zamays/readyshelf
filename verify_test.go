@@ -85,10 +85,10 @@ func TestLowSpaceFailedDownloadIsRemembered(t *testing.T) {
 func TestFAT32RefusesLargeFiles(t *testing.T) {
 	_, a, _ := newFake(t, version1())
 	a.isFAT32 = func(string) bool { return true }
-	if err := a.checkFileSize("big", fat32Limit+1); err == nil || !strings.Contains(err.Error(), "FAT32") {
+	if err := a.checkFileSize(a.dir, "big", fat32Limit+1); err == nil || !strings.Contains(err.Error(), "FAT32") {
 		t.Errorf("err = %v", err)
 	}
-	must(t, a.checkFileSize("small", fat32Limit))
+	must(t, a.checkFileSize(a.dir, "small", fat32Limit))
 }
 
 func TestOldReader(t *testing.T) {

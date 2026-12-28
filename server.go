@@ -96,9 +96,9 @@ func (a *App) installedFiles() ([]string, error) {
 	}
 	var files []string
 	for _, b := range l.Books {
-		p := a.path(filepath.Base(b.File))
-		if _, err := os.Stat(p); err == nil {
-			files = append(files, p)
+		if a.present(l, b) {
+			name, _ := a.locate(l, b)
+			files = append(files, name)
 		}
 	}
 	return files, nil
@@ -153,6 +153,7 @@ func (a *App) waitForChange(ctx context.Context, current []string) {
 			return
 		case <-time.After(time.Second):
 		}
+		a.reconnect()
 		files, err := a.installedFiles()
 		if err == nil && strings.Join(files, "\n") != strings.Join(current, "\n") {
 			return

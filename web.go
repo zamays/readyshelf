@@ -26,7 +26,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "status", "signin", "checklist", "message"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "message"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return m
@@ -303,6 +303,8 @@ func (s *web) handler() http.Handler {
 	mux.HandleFunc("GET /add", s.managed(s.add))
 	mux.HandleFunc("GET /review", s.managed(s.review))
 	mux.HandleFunc("GET /remove", s.managed(s.confirmRemove))
+	mux.HandleFunc("GET /folder", s.managed(s.folderPage))
+	s.change(mux, "/folder", s.useChosenFolder)
 	mux.HandleFunc("GET /status", s.managed(func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, 200, "status", "Progress", s.jobs.snapshot())
 	}))

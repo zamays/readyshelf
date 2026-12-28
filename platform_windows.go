@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -12,7 +13,35 @@ var (
 	lockFileEx         = kernel32.NewProc("LockFileEx")
 	getVolumePathName  = kernel32.NewProc("GetVolumePathNameW")
 	getVolumeInfo      = kernel32.NewProc("GetVolumeInformationW")
+	getLogicalDrives   = kernel32.NewProc("GetLogicalDrives")
+	getDriveType       = kernel32.NewProc("GetDriveTypeW")
 )
+
+// drives lists the drives plugged in, besides the one the system is on.
+func drives() []string {
+	const removable, fixed = 2, 3
+	mask, _, _ := getLogicalDrives.Call()
+	system := strings.ToUpper(os.Getenv("SystemDrive"))
+	var out []string
+	for i := range 26 {
+		if mask&(1<<i) == 0 {
+			continue
+		}
+		root := string(rune('A'+i)) + `:\`
+		p, err := syscall.UTF16PtrFromString(root)
+		if err != nil {
+			continue
+		}
+		kind, _, _ := getDriveType.Call(uintptr(unsafe.Pointer(p)))
+		if (kind == removable || kind == fixed) && root[:2] != system {
+			out = append(out, root)
+		}
+	}
+	return out
+}
+
+// writable cannot be told on Windows without trying; checkFolder tries.
+func writable(string) bool { return true }
 
 func freeSpace(dir string) (int64, bool) {
 	p, err := syscall.UTF16PtrFromString(dir)

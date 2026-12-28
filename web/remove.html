@@ -1,5 +1,6 @@
 {{define "content"}}
 <p>Delete <strong>{{.Data.Label}}</strong> ({{.Data.Size}})? You would need the internet to download it again.</p>
+{{if .Data.Away}}<p class="notice warn">Its drive is not connected. It leaves your library now, and the file is deleted the next time the drive is connected.</p>{{end}}
 <form method="post" action="/remove">
   <input type="hidden" name="token" value="{{.Token}}">
   <input type="hidden" name="item" value="{{.Data.Key}}">

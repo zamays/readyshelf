@@ -1,6 +1,15 @@
 package main
 
-import "syscall"
+import (
+	"os"
+	"syscall"
+)
+
+// drives lists the extra drives now mounted.
+func drives() []string {
+	mounts, _ := os.ReadFile("/proc/self/mounts")
+	return mountedDrives(string(mounts))
+}
 
 func isFAT32(dir string) bool {
 	var st syscall.Statfs_t

@@ -70,13 +70,19 @@ func (a *App) findDamaged(ctx context.Context, names []string) (damaged []Instal
 		}
 	}
 	for _, b := range items {
+		name, connected := a.locate(l, b)
+		if !connected {
+			fmt.Fprintf(a.out, "%s: not checked, its drive is not connected\n", b.Key())
+			unchecked++
+			continue
+		}
 		if b.SHA256 == "" {
 			fmt.Fprintf(a.out, "%s: cannot check, it has no saved checksum\n", b.Key())
 			unchecked++
 			continue
 		}
 		fmt.Fprintf(a.out, "Checking %s (%s)...\n", b.Key(), humanSize(b.Size))
-		got, err := hashFile(ctx, a.path(b.File))
+		got, err := hashFile(ctx, name)
 		if ctx.Err() != nil {
 			return nil, 0, ctx.Err()
 		}
