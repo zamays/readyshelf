@@ -1,8 +1,5 @@
 # Contributing
 
-Read [DESIGN.md](DESIGN.md) first: it is the plan, including what is out of
-scope and the behaviour that must not change.
-
 - Go 1.24 or newer, standard library only.
 - `go vet ./... && go test ./...` must pass. Every bug fix gets a test.
 - Tests use the fake Kiwix server in `app_test.go`, never the real one.
