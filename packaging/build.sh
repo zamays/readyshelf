@@ -65,11 +65,13 @@ linux)
 		from=$(reader "$platform")
 		root=$work/deb-$deb
 		mkdir -p "$root/DEBIAN" "$root/usr/bin" "$root/usr/lib/readyshelf" "$root/usr/lib/systemd/system" \
-			"$root/usr/share/applications" "$root/usr/share/doc/readyshelf"
+			"$root/usr/share/applications" "$root/usr/share/doc/readyshelf" \
+			"$root/usr/share/icons/hicolor/scalable/apps"
 		program linux "$goarch" "$root/usr/bin/readyshelf"
 		cp "$from/kiwix-serve" "$root/usr/lib/readyshelf/"
 		cp packaging/readyshelf.service "$root/usr/lib/systemd/system/readyshelf@.service"
 		cp packaging/readyshelf.desktop "$root/usr/share/applications/"
+		cp web/icon.svg "$root/usr/share/icons/hicolor/scalable/apps/readyshelf.svg"
 		licences "$root/usr/share/doc/readyshelf"
 		chmod -R u=rwX,go=rX "$root"
 		cat >"$root/DEBIAN/control" <<-END
@@ -104,6 +106,7 @@ windows)
 	crt=$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT | tail -n 1)
 	for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do cp "$crt/$dll" "$app/"; done
 	licences "$app"
+	cp packaging/readyshelf.ico "$app/"
 	makensis=$(command -v makensis || echo "/c/Program Files (x86)/NSIS/makensis.exe")
 	# MSYS would rewrite NSIS's /D options as file paths.
 	MSYS_NO_PATHCONV=1 "$makensis" /V2 "/DVERSION=$VERSION" "/DAPP=$(cygpath -w "$PWD/$app")" \
@@ -120,6 +123,7 @@ macos)
 	program darwin "$goarch" "$bundle/MacOS/ReadyShelf"
 	cp "$from/kiwix-serve" "$bundle/MacOS/"
 	licences "$bundle/Resources"
+	cp packaging/readyshelf.icns "$bundle/Resources/"
 	sed "s/@VERSION@/$VERSION/" packaging/Info.plist >"$bundle/Info.plist"
 	# Signed "ad hoc": this is not a Developer ID, so macOS still warns.
 	codesign --force --deep --sign - "$work/image/ReadyShelf.app"

@@ -5,6 +5,7 @@
 	<key>CFBundleName</key><string>ReadyShelf</string>
 	<key>CFBundleIdentifier</key><string>io.github.zamays.readyshelf</string>
 	<key>CFBundleExecutable</key><string>ReadyShelf</string>
+	<key>CFBundleIconFile</key><string>readyshelf</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
 	<key>CFBundleVersion</key><string>@VERSION@</string>

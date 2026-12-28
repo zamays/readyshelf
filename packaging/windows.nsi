@@ -8,6 +8,8 @@ RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\ReadyShelf"
 SetCompressor /SOLID lzma
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReadyShelf"
+!define MUI_ICON "${APP}\readyshelf.ico"
+!define MUI_UNICON "${APP}\readyshelf.ico"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
@@ -22,10 +24,11 @@ Section
   SetOutPath "$INSTDIR"
   File "${APP}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe"
-  CreateShortcut "$DESKTOP\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe"
+  CreateShortcut "$SMPROGRAMS\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
+  CreateShortcut "$DESKTOP\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "ReadyShelf"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\readyshelf.ico"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '"$INSTDIR\uninstall.exe"'
 SectionEnd
 
@@ -36,6 +39,7 @@ Section "Uninstall"
   Delete "$INSTDIR\*.exe"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\*.txt"
+  Delete "$INSTDIR\readyshelf.ico"
   Delete "$INSTDIR\LICENSE"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTALL}"

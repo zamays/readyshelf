@@ -3,5 +3,6 @@ Type=Application
 Name=ReadyShelf
 Comment=Wikipedia and emergency references that work offline
 Exec=/usr/bin/readyshelf
+Icon=readyshelf
 Terminal=false
 Categories=Education;
