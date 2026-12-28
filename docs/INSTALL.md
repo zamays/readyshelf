@@ -52,6 +52,18 @@ Press **Close ReadyShelf** at the bottom of its home page. Removing the program
 does not remove your downloads; delete the `ReadyShelf` folder in your home
 folder for that.
 
+On a Mac or Linux, [uninstall.sh](../scripts/uninstall.sh) can do both. Download
+it, then in the folder it is in, run:
+
+    bash uninstall.sh
+
+It lists what it found and asks before removing anything, then asks separately
+whether to delete your downloads, including those on connected drives. It keeps
+your household plan. Run `bash uninstall.sh --help` for the options.
+
+On Windows, uninstall ReadyShelf in **Settings → Apps**, then delete the
+`ReadyShelf` folder if you do not want your downloads.
+
 ## First test
 Add a small item (Wikipedia `cr`, without images). Turn Wi-Fi off, close
 ReadyShelf, open it again and check you can still read it.
