@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -254,6 +255,32 @@ func TestContentIsReadOnlyAndSeparate(t *testing.T) {
 	}
 	if w := send(h, "GET", here, "localhost:8091", "/", "", nil); w.Header().Get("Location") != "http://localhost:8090/" {
 		t.Errorf("home button goes to %q", w.Header().Get("Location"))
+	}
+}
+
+func TestSearchCannotAddMarkup(t *testing.T) {
+	var asked url.Values
+	reader := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Query()
+	}))
+	defer reader.Close()
+	_, a, _ := newFake(t)
+	s := newWeb(a, 8090, 8091, false)
+	_, port := hostOnly(strings.TrimPrefix(reader.URL, "http://"))
+	s.readerPort, _ = strconv.Atoi(port)
+	h := s.contentHandler()
+
+	w := send(h, "GET", here, "localhost:8091",
+		"/search?books.name=en&pattern=%3Cimg+src%3Dx%3E&pattern=%3Cb%3E", "", nil)
+	if got := strings.Join(asked["pattern"], "|"); got != " img src=x | b " || asked.Get("books.name") != "en" {
+		t.Errorf("the reader was asked %q", asked)
+	}
+	if got := w.Header().Values("Content-Security-Policy"); !slices.Contains(got, searchPolicy) {
+		t.Errorf("search policy: %q", got)
+	}
+	w = send(h, "GET", here, "localhost:8091", "/content/x", "", nil)
+	if got := w.Header().Values("Content-Security-Policy"); slices.Contains(got, searchPolicy) {
+		t.Errorf("downloaded pages lost their scripts: %q", got)
 	}
 }
 
