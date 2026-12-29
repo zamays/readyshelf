@@ -15,6 +15,33 @@ for (const input of document.querySelectorAll("input[data-filter]")) {
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
 }
 
+// "Select all" boxes tick every download inside their part of the page,
+// including rows that a search is hiding. They have no name, so they are never
+// sent with the form.
+const selectAll = [...document.querySelectorAll("input[data-all]")];
+if (selectAll.length) {
+  const boxes = (all) => [...document.querySelector(all.dataset.all).querySelectorAll("input[name]:not(:disabled)")];
+  const show = () => {
+    for (const all of selectAll) {
+      const list = boxes(all);
+      const ticked = list.filter((box) => box.checked).length;
+      all.disabled = list.length === 0;
+      all.checked = ticked > 0 && ticked === list.length;
+      all.indeterminate = ticked > 0 && ticked < list.length;
+    }
+  };
+  for (const all of selectAll) {
+    all.closest(".selectall").hidden = false;
+    all.addEventListener("change", () => {
+      for (const box of boxes(all)) box.checked = all.checked;
+    });
+  }
+  document.getElementById("choices").addEventListener("change", show);
+  // Going back to this page can bring the ticks back without a change event.
+  addEventListener("pageshow", show);
+  show();
+}
+
 const job = document.getElementById("job");
 if (job && job.dataset.running === "true") {
   const bar = document.getElementById("bar");

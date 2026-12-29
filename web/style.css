@@ -1,6 +1,7 @@
 :root { color-scheme: light dark; --bg: #fff; --fg: #1a1a1a; --soft: #555; --line: #ccc; --panel: #f2f5f7; --accent: #0b5c8a; --on: #fff; --bad: #a11; }
 @media (prefers-color-scheme: dark) { :root { --bg: #14171a; --fg: #eee; --soft: #b5bcc2; --line: #3d454c; --panel: #1f252a; --accent: #7cc4f0; --on: #08202e; --bad: #ff9b9b; } }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); overflow-wrap: anywhere; }
 header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
@@ -32,6 +33,7 @@ input[type=search], input[type=password], input[type=text], select { font: inher
 .choice { display: flex; gap: .7rem; align-items: flex-start; padding: .5rem 0; }
 .choice input { width: 1.3rem; height: 1.3rem; flex: none; }
 .filter { display: block; margin-bottom: .5rem; }
+.selectall { margin: 0 0 .5rem; }
 .scroll { max-height: 22rem; overflow: auto; border: 1px solid var(--line); border-radius: .4rem; padding: 0 .8rem; }
 summary { cursor: pointer; padding: .6rem 0; }
 fieldset { border: 1px solid var(--line); border-radius: .4rem; margin: 0 0 1rem; }

@@ -6,9 +6,12 @@
 <p><a class="button" href="/add">Try again</a></p>
 {{else}}
 <p>Tick what you want. You will see the sizes and free space before anything is downloaded.</p>
-<form method="get" action="/review">
+<form id="choices" method="get" action="/review">
+<p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#choices"> <span><strong>Select everything</strong> <span class="small">all sections below</span></span></label></p>
 
+<section id="wikipedia">
 <h2>Wikipedia</h2>
+<p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#wikipedia"> <span>Select all Wikipedia</span></label></p>
 <label class="filter" hidden>Find a language <input type="search" data-filter="#languages"></label>
 <div id="languages" class="scroll">
 {{range .Languages}}
@@ -19,12 +22,20 @@
 {{end}}
 </div>
 
+</section>
+
+<section id="emergency">
 <h2>For an emergency</h2>
+<p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#emergency"> <span>Select all for an emergency</span></label></p>
 {{range .Topics}}
 <fieldset><legend>{{.Title}}</legend>{{with .Note}}<p class="small">{{.}}</p>{{end}}{{range .Choices}}{{template "choice" .}}{{end}}</fieldset>
 {{end}}
 
+</section>
+
+<section id="offline-maps">
 <h2>Offline maps</h2>
+<p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#offline-maps"> <span>Select all offline maps</span></label></p>
 {{with .World}}{{template "choice" .}}{{end}}
 {{if .Maps}}
 <details>
@@ -33,6 +44,8 @@
   <div id="maps" class="scroll">{{range .Maps}}{{template "choice" .}}{{end}}</div>
 </details>
 {{end}}
+
+</section>
 
 <h2>Checklist</h2>
 <label class="choice"><input type="checkbox" name="checklist" value="1"{{if .First}} checked{{end}}> <span>Save the official Canadian checklist (PDF) and a blank household plan</span></label>
