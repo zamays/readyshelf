@@ -10,18 +10,36 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"path"
 	"strconv"
+	"strings"
 )
 
 // contentPolicy keeps downloaded pages from loading or sending anything
 // outside this server.
 const contentPolicy = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self'"
 
+// searchPolicy also stops scripts on the reader's search results, which have
+// none of their own.
+const searchPolicy = "script-src 'none'"
+
+// plainSearch removes angle brackets from the search words. The reader puts
+// them into its results page as they are (GHSA-qfw4-qw26-g8qx), so a link could
+// otherwise add its own markup to that page. A search ignores them anyway.
+func plainSearch(u *url.URL) {
+	q := u.Query()
+	for i, words := range q["pattern"] {
+		q["pattern"][i] = strings.NewReplacer("<", " ", ">", " ").Replace(words)
+	}
+	u.RawQuery = q.Encode()
+}
+
 func (s *web) contentHandler() http.Handler {
 	target := &url.URL{Scheme: "http", Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(s.readerPort))}
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(target)
+			plainSearch(r.Out.URL)
 			r.Out.Header.Del("Cookie")
 			r.Out.Header.Del("Authorization")
 		},
@@ -29,6 +47,10 @@ func (s *web) contentHandler() http.Handler {
 		ModifyResponse: func(resp *http.Response) error {
 			resp.Header.Del("Access-Control-Allow-Origin")
 			resp.Header.Add("Content-Security-Policy", contentPolicy)
+			// Both policies apply, so this only takes away.
+			if path.Clean(resp.Request.URL.Path) == "/search" {
+				resp.Header.Add("Content-Security-Policy", searchPolicy)
+			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

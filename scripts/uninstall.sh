@@ -101,6 +101,8 @@ names() {
 
 downloads() {
 	local folder name part
+	# The radio guide is a copy of a built-in page, saved only in the library.
+	[ ! -f "$dir/radio-guide.html" ] || echo "$dir/radio-guide.html"
 	folders | while IFS= read -r folder; do
 		[ -d "$folder" ] || continue
 		names | sort -u | while IFS= read -r name; do
