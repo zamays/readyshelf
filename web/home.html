@@ -2,7 +2,7 @@
 {{$v := .}}{{with .Data}}
 {{if .Job.Running}}<p class="notice" role="status">{{.Job.Title}} is in progress. {{if $v.Manager}}<a href="/status">See progress</a>{{end}}</p>{{end}}
 {{if .Warning}}<p class="notice warn">{{.Warning}}</p>{{end}}
-{{if .ReaderError}}<p class="notice warn">The library cannot be opened right now. {{.ReaderError}}</p>{{end}}
+{{if .ReaderError}}<p class="notice warn">{{.ReaderError}}</p>{{end}}
 
 {{range .Updates}}
 <section class="notice" aria-label="Update available">

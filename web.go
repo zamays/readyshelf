@@ -130,6 +130,8 @@ func (s *web) reportReader(err error) {
 	msg := ""
 	if err != nil {
 		msg = err.Error()
+	}
+	if msg != "" && msg != s.readerError {
 		fmt.Fprintln(s.a.out, msg)
 	}
 	s.readerError = msg

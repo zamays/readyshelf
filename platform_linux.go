@@ -16,3 +16,6 @@ func isFAT32(dir string) bool {
 	const msdos = 0x4d44
 	return syscall.Statfs(dir, &st) == nil && int64(st.Type) == msdos
 }
+
+// runApart is only needed on a Mac.
+func runApart() bool { return false }

@@ -38,7 +38,7 @@ func newFake(t *testing.T, items ...item) (*fakeKiwix, *App, *bytes.Buffer) {
 	f.Server = httptest.NewTLSServer(http.HandlerFunc(f.handle))
 	t.Cleanup(f.Close)
 	out := &bytes.Buffer{}
-	return f, &App{dir: t.TempDir(), catalogURL: f.URL, client: f.Client(), out: out, retryDelay: time.Millisecond,
+	return f, &App{dir: t.TempDir(), catalogURL: f.URL, client: f.Client(), out: out, retryDelay: time.Millisecond, rename: os.Rename,
 		freeSpace: func(string) (int64, bool) { return 1 << 50, true }, isFAT32: func(string) bool { return false },
 		drives: func() []string { return nil }}, out
 }

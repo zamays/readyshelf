@@ -6,9 +6,6 @@ still read them when the internet is down.
 ReadyShelf helps households prepare for a disruption to online services. It
 runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 
-> **Status: early release, not yet version 1.0.** ReadyShelf is used in your web
-> browser.
-
 ## What it does
 
 - Downloads Wikipedia in the languages you choose

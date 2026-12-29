@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"syscall"
 )
@@ -32,4 +33,22 @@ func isFAT32(dir string) bool {
 		name = append(name, byte(c))
 	}
 	return string(name) == "msdos"
+}
+
+// runApart starts ReadyShelf again as a separate program when Finder opened the
+// app, and reports whether it did. macOS will not start an app that is still
+// running, so this one must end for the app to open the page again next time.
+func runApart() bool {
+	const mark = "READYSHELF_APART"
+	if !inMacApp() || os.Getppid() != 1 || os.Getenv(mark) != "" {
+		return false
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	cmd := exec.Command(exe, os.Args[1:]...)
+	cmd.Env = append(os.Environ(), mark+"=1")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // or macOS ends it too
+	return cmd.Start() == nil
 }

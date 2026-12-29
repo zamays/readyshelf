@@ -104,16 +104,42 @@ func (a *App) installedFiles() ([]string, error) {
 	return files, nil
 }
 
-// serve runs kiwix-serve on a private port until ctx ends, restarting it when
-// the library changes, including when another readyshelf command changes it.
-// A reader that fails is reported and tried again after the next change, so
-// the pages stay usable to remove or repair the cause.
+// signature changes when files are added, removed or replaced, even by a
+// repaired copy with the same name.
+func signature(files []string) string {
+	var s strings.Builder
+	for _, name := range files {
+		if st, err := os.Stat(name); err == nil {
+			fmt.Fprintln(&s, name, st.Size(), st.ModTime().UnixNano())
+		}
+	}
+	return s.String()
+}
+
+// readerSteady is how long a restarted reader must run before the warning
+// that it stopped is taken away.
+const readerSteady = 3 * time.Second
+
+// serve runs kiwix-serve on a private port until ctx ends. It restarts it when
+// the library changes, including when another readyshelf command changes it,
+// and when it stops by itself. The reader refuses to start if it cannot open
+// one of the files, so such files are left out until the library changes.
 func (a *App) serve(ctx context.Context, reader string, port int, report func(error)) {
+	var current string
+	var bad []string // files the reader refused
+	failures := 0
 	for ctx.Err() == nil {
 		files, err := a.installedFiles()
+		if now := signature(files); now != current {
+			current, bad, failures = now, nil, 0
+		}
+		files = slices.DeleteFunc(files, func(f string) bool { return slices.Contains(bad, f) })
 		if err != nil || len(files) == 0 {
+			if err == nil {
+				err = leftOut(bad)
+			}
 			report(err)
-			a.waitForChange(ctx, files)
+			a.waitForChange(ctx, current)
 			continue
 		}
 		// --nodatealiases keeps bookmarks working after an update.
@@ -123,9 +149,14 @@ func (a *App) serve(ctx context.Context, reader string, port int, report func(er
 		var errOut bytes.Buffer
 		cmd.Stderr = &errOut
 		changed := make(chan struct{})
-		go func() { a.waitForChange(runCtx, files); close(changed) }()
+		go func() { a.waitForChange(runCtx, current); close(changed) }()
 
-		report(nil)
+		note := leftOut(bad)
+		if failures == 0 {
+			report(note)
+		}
+		started := time.Now()
+		steady := time.AfterFunc(readerSteady, func() { report(note) })
 		exited := make(chan error, 1)
 		if err := cmd.Start(); err != nil {
 			exited <- err
@@ -134,19 +165,61 @@ func (a *App) serve(ctx context.Context, reader string, port int, report func(er
 		}
 		select {
 		case err := <-exited:
-			if ctx.Err() == nil {
-				report(fmt.Errorf("the reader stopped (%v): %s", err, strings.TrimSpace(errOut.String())))
-				<-changed
+			steady.Stop()
+			if ctx.Err() != nil {
+				break
 			}
-			stop()
+			if name := refused(errOut.String(), files); name != "" {
+				bad = append(slices.Clone(bad), name)
+				break
+			}
+			if time.Since(started) > time.Minute {
+				failures = 0
+			}
+			failures++
+			report(fmt.Errorf("The library cannot be opened right now. ReadyShelf keeps trying. The reader stopped (%v): %s", err, strings.TrimSpace(errOut.String())))
+			select {
+			case <-changed:
+			case <-time.After(time.Second << min(failures-1, 6)): // up to a minute
+			}
 		case <-changed:
+			steady.Stop()
 			stop()
 			<-exited
 		}
+		stop()
 	}
 }
 
-func (a *App) waitForChange(ctx context.Context, current []string) {
+// refused finds the file that the reader said it could not open. Only the name
+// is compared, as the reader may write the rest of the path differently.
+func refused(errOut string, files []string) string {
+	for _, line := range strings.Split(errOut, "\n") {
+		if !strings.Contains(line, "Unable to add") {
+			continue
+		}
+		for _, f := range files {
+			if name := filepath.Base(f); strings.Contains(line, "/"+name) || strings.Contains(line, `\`+name) {
+				return f
+			}
+		}
+	}
+	return ""
+}
+
+// leftOut explains that files could not be opened, or is nil if there are none.
+func leftOut(files []string) error {
+	if len(files) == 0 {
+		return nil
+	}
+	var names []string
+	for _, f := range files {
+		names = append(names, filepath.Base(f))
+	}
+	return fmt.Errorf("Some items cannot be opened and may be damaged: %s. Check files for damage to repair them.", strings.Join(names, ", "))
+}
+
+func (a *App) waitForChange(ctx context.Context, current string) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -155,7 +228,7 @@ func (a *App) waitForChange(ctx context.Context, current []string) {
 		}
 		a.reconnect()
 		files, err := a.installedFiles()
-		if err == nil && strings.Join(files, "\n") != strings.Join(current, "\n") {
+		if err == nil && signature(files) != current {
 			return
 		}
 	}
@@ -215,10 +288,14 @@ func (a *App) alreadyRunning(ctx context.Context, port int) bool {
 
 const pingReply = "readyshelf"
 
+func inMacApp() bool {
+	exe, _ := os.Executable()
+	return runtime.GOOS == "darwin" && strings.Contains(exe, ".app/Contents/MacOS/")
+}
+
 // showError puts up a message box for the Mac app, which has no terminal.
 func showError(err error) {
-	exe, _ := os.Executable()
-	if runtime.GOOS != "darwin" || !strings.Contains(exe, ".app/Contents/MacOS/") {
+	if !inMacApp() {
 		return
 	}
 	// The message is passed as an argument, never as part of the script.

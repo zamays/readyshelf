@@ -88,8 +88,16 @@ jobs:
           codesign --verify --deep /tmp/ReadyShelf.app
           packaging/check.sh /tmp/ReadyShelf.app/Contents/MacOS/ReadyShelf
           # And as a double-click would start it.
-          open /tmp/ReadyShelf.app
+          mkdir /tmp/browser
+          printf '#!/bin/sh\necho "$1" >>/tmp/browser/opened\n' >/tmp/browser/open
+          chmod +x /tmp/browser/open
+          open --env PATH=/tmp/browser:/usr/bin:/bin /tmp/ReadyShelf.app
           curl -fs --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8090/ping
+          # Opening it again must show the page again.
+          sleep 3
+          open --env PATH=/tmp/browser:/usr/bin:/bin /tmp/ReadyShelf.app
+          for _ in $(seq 20); do [ "$(wc -l </tmp/browser/opened)" -ge 2 ] && break; sleep 1; done
+          [ "$(wc -l </tmp/browser/opened)" -eq 2 ]
           token=$(curl -fs http://localhost:8090/ | grep -oE 'name="token" value="[^"]+"' | head -n 1 | cut -d'"' -f4)
           curl -fs -o /dev/null -H "Origin: http://localhost:8090" --data-urlencode "token=$token" http://localhost:8090/quit
       - uses: actions/upload-artifact@v4

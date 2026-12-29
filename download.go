@@ -77,7 +77,8 @@ func (a *App) checkFileSize(dir, name string, size int64) error {
 
 // download fetches and verifies a file, leaving it in dir under its final name.
 // An interrupted download stays in a .part file and continues next time.
-func (a *App) download(ctx context.Context, dir string, b Book, size int64, want string, mirrors []string) error {
+// release is called if the file it replaces is in use.
+func (a *App) download(ctx context.Context, dir string, b Book, size int64, want string, mirrors []string, release func() error) error {
 	if err := a.checkFileSize(dir, b.File, size); err != nil {
 		return err
 	}
@@ -101,7 +102,10 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 		fmt.Fprintf(a.out, "Resuming at %s of %s. Checking the part already here...\n", humanSize(st.Size()), humanSize(size))
 	}
 	sum := sha256.New()
-	done, err := io.Copy(sum, f)
+	done, err := io.Copy(sum, ctxReader{ctx, f})
+	if ctx.Err() != nil {
+		return stopped(ctx)
+	}
 	if err != nil {
 		return err
 	}
@@ -121,7 +125,7 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 		done, err = a.fetchFrom(ctx, mirror, f, sum, done, size, p)
 		if ctx.Err() != nil {
 			p.end()
-			return fmt.Errorf("stopped; run the same command again to continue: %w", ctx.Err())
+			return stopped(ctx)
 		}
 		var disk *diskError
 		if errors.As(err, &disk) {
@@ -157,10 +161,33 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 		os.Remove(part)
 		return errors.New("the downloaded file is damaged (wrong checksum), so it was discarded; please try again")
 	}
-	if err := os.Rename(part, final); err != nil {
+	if err := a.replace(part, final, release); err != nil {
 		return fmt.Errorf("could not replace %s; close ReadyShelf in other windows and run this again (nothing needs downloading twice): %w", b.File, err)
 	}
 	return nil
+}
+
+func stopped(ctx context.Context) error {
+	return fmt.Errorf("stopped; run the same command again to continue: %w", ctx.Err())
+}
+
+// replace puts part in the place of final. Windows refuses while the reader has
+// final open, so then the reader is asked to let go of it and given a moment.
+func (a *App) replace(part, final string, release func() error) error {
+	err := a.rename(part, final)
+	if err == nil || release == nil {
+		return err
+	}
+	if err := release(); err != nil {
+		return err
+	}
+	for try := 0; try < a.deleteRetries; try++ {
+		time.Sleep(500 * time.Millisecond)
+		if err = a.rename(part, final); err == nil {
+			return nil
+		}
+	}
+	return err
 }
 
 // diskError marks failures that another mirror cannot fix.
