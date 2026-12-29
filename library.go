@@ -178,8 +178,14 @@ func (a *App) saveLibrary(l *Library) error {
 	}
 }
 
+// writeSynced replaces name with a new file holding data.
 func writeSynced(name string, data []byte) error {
-	f, err := os.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	// Never write into what is already there: on a drive someone else prepared
+	// it could be a link to any file. O_EXCL refuses to follow one.
+	if err := os.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
@@ -190,12 +196,26 @@ func writeSynced(name string, data []byte) error {
 	return errors.Join(err, f.Close())
 }
 
+// openPlain opens name for reading and writing, creating it if need be and
+// keeping what it holds. A link or pipe found there is removed, not followed,
+// because it could lead anywhere.
+func openPlain(name string) (*os.File, error) {
+	st, err := os.Lstat(name)
+	if err == nil && st.Mode()&(os.ModeSymlink|os.ModeNamedPipe) != 0 {
+		err = os.Remove(name)
+	}
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	return os.OpenFile(name, os.O_CREATE|os.O_RDWR, 0o644)
+}
+
 // withLock runs fn while no other readyshelf process can change the library.
 func (a *App) withLock(fn func() error) error {
 	if err := os.MkdirAll(a.dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(a.path(".lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	f, err := openPlain(a.path(".lock"))
 	if err != nil {
 		return err
 	}
