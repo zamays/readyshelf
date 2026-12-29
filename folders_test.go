@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -366,5 +367,83 @@ func TestMountedDrives(t *testing.T) {
 	want := []string{"/media/pi/MY STICK", "/run/media/me/disk", "/mnt/backup"}
 	if got := mountedDrives(mounts); !slices.Equal(got, want) {
 		t.Errorf("got %q", got)
+	}
+}
+
+// link plants a shortcut at name that leads to a file of the user's, and
+// returns a check that the file was left alone.
+func link(t *testing.T, name string) (untouched func()) {
+	t.Helper()
+	victim := filepath.Join(t.TempDir(), "victim")
+	must(t, os.WriteFile(victim, []byte("mine"), 0o644))
+	if err := os.Symlink(victim, name); err != nil {
+		t.Skip("cannot make links here:", err) // Windows without permission
+	}
+	return func() {
+		t.Helper()
+		got, err := os.ReadFile(victim)
+		must(t, err)
+		if string(got) != "mine" {
+			t.Errorf("a file outside the folder was changed to %q", got)
+		}
+		if st, err := os.Lstat(name); err == nil && st.Mode()&os.ModeSymlink != 0 {
+			t.Errorf("%s is still a link", name)
+		}
+	}
+}
+
+func TestAddedFolderCannotOverwriteThroughALink(t *testing.T) {
+	_, a, _ := newFake(t)
+	_, dir := stick(t)
+	must(t, os.Mkdir(dir, 0o755))
+	// The listed download is missing, so the list is rewritten when added.
+	must(t, os.WriteFile(filepath.Join(dir, folderFile),
+		[]byte(`{"id":"0123456789abcdef","books":[{"name":"gone"}]}`), 0o644))
+	untouched := link(t, filepath.Join(dir, folderFile+".tmp"))
+
+	_, err := a.addFolder(dir)
+	must(t, err)
+
+	untouched()
+	info, err := readFolderInfo(dir)
+	must(t, err)
+	if len(info.Books) != 0 {
+		t.Errorf("folder lists %d books", len(info.Books))
+	}
+}
+
+func TestDownloadDoesNotWriteThroughALink(t *testing.T) {
+	_, a, _ := newFake(t, version1())
+	_, dir := stick(t)
+	must(t, os.Mkdir(dir, 0o755))
+	untouched := link(t, filepath.Join(dir, version1().file()+".part"))
+
+	installTo(t, a, dir, "en")
+
+	untouched()
+	filesIn(t, dir, version1())
+}
+
+func TestOwnFilesAreNotWrittenThroughLinks(t *testing.T) {
+	for _, write := range []func(name string) error{
+		func(name string) error { return writeSynced(name, []byte("new")) },
+		func(name string) error {
+			f, err := openPlain(name)
+			if err != nil {
+				return err
+			}
+			_, err = f.WriteString("new")
+			return errors.Join(err, f.Close())
+		},
+	} {
+		name := filepath.Join(t.TempDir(), "file")
+		untouched := link(t, name)
+		must(t, write(name))
+		untouched()
+		got, err := os.ReadFile(name)
+		must(t, err)
+		if string(got) != "new" {
+			t.Errorf("wrote %q", got)
+		}
 	}
 }
