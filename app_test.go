@@ -339,3 +339,13 @@ func TestInterruptedSetupIsOffered(t *testing.T) {
 		})
 	}
 }
+
+func TestRadioGuideIsSaved(t *testing.T) {
+	_, a, _ := newFake(t)
+	must(t, a.saveRadioGuide())
+	got, err := os.ReadFile(a.path(radioFile))
+	must(t, err)
+	if !bytes.Equal(got, radioGuide) {
+		t.Error("the saved guide differs from the built-in one")
+	}
+}

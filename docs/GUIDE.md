@@ -12,8 +12,9 @@ Install it first: [INSTALL.md](INSTALL.md).
 3. Tick what you want:
    - **Wikipedia** in your language. "Without images" is much smaller.
      "Introductions only" is smallest.
-   - **For an emergency:** first aid, water, food, repairs and planning. Check
-     the date and country of each. Some are unofficial collections.
+   - **For an emergency:** first aid, water and food, homesteading, repairs,
+     radio and planning. Check the date and country of each. Some are unofficial
+     collections.
    - **Offline maps:** the whole world is very large. One country or region is
      often enough.
    - **Checklist and household plan.**
@@ -62,8 +63,21 @@ Turn off Wi-Fi and mobile data. Close ReadyShelf, open it again, and read an
 article and a map. If it works now, it will work when you need it.
 
 ## Print what you should not depend on a computer for
-On **Prepare**, print the household plan and the checklist, and fill in the
-plan by hand. Power can fail too.
+On **Prepare**, print the household plan, the checklist and the radio guide, and
+fill in the plan by hand. Power can fail too.
+
+## Radio
+**Radio guide** on the home page covers what you can still listen to, radios you
+can use without a certificate, amateur radio and how to build a simple receiver.
+It is built in, so there is nothing to download. For more, choose **Radio and
+communication** when you add.
+
+## Food from the land
+The homesteading collections help with gardening, animals, fishing, hunting and
+wild food, but they are not a local field guide. Never eat a wild plant or
+mushroom unless someone who knows local species has confirmed it. Get the
+hunting and fishing rules for your area, and a printed field guide, while you
+can.
 
 ## Reading and searching
 Choose an item on the home page. To search, type a word, pick where to look,

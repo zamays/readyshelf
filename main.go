@@ -42,6 +42,7 @@ Usage: readyshelf [command]
   verify [NAME...]    Check installed files for damage
   installed           List installed items
   plan                Save a blank household plan to print and fill in
+  radio               Save the radio guide to print
   password [off]      Set or remove the password for managing this library
                       from other devices (used with --lan)
   checklist           Show a summary of Canada's digital disruption advice
@@ -245,6 +246,8 @@ func run(ctx context.Context, argv []string) error {
 		return nil
 	case "plan":
 		return a.savePlan()
+	case "radio":
+		return a.saveRadioGuide()
 	case "password":
 		return a.passwordCommand(ctx, args)
 	case "help":

@@ -8,6 +8,7 @@
 <h2>To print or keep</h2>
 <ul>
   <li><a href="/plan">Blank household plan</a></li>
+  <li><a href="/radio">Radio guide</a></li>
   {{if .PDF}}<li><a href="/checklist.pdf">Official checklist (PDF), saved on this computer</a></li>{{end}}
 </ul>
 {{if and (not .PDF) $v.Manager}}<form method="post" action="/checklist"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Save the official PDF</button></form>{{end}}

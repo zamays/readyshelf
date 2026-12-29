@@ -292,6 +292,11 @@ func (s *web) handler() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(planForm)
 	})
+	mux.HandleFunc("GET /radio", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(radioGuide)
+	})
 	// Bookmarks from earlier versions, when content was on this port.
 	for _, path := range []string{"GET /viewer", "GET /content/"} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {

@@ -13,8 +13,12 @@ import (
 //go:embed plan.html
 var planForm []byte
 
+//go:embed radio.html
+var radioGuide []byte
+
 const (
 	planFile      = "household-plan.html"
+	radioFile     = "radio-guide.html"
 	guidePage     = "https://www.cyber.gc.ca/en/guidance/preparing-digital-disruption-itsap10009"
 	checklistFile = "digital-disruption-checklist.pdf"
 	checklistPDF  = "https://www.cyber.gc.ca/sites/default/files/digital-disruption-checklist.pdf"
@@ -118,6 +122,19 @@ func (a *App) saveChecklist(ctx context.Context) error {
 		return err
 	}
 	fmt.Fprintf(a.out, "Saved %s. Print a copy too.\nPrint the official emergency kit list from your browser:\n  %s\n", a.path(checklistFile), kitPage)
+	return nil
+}
+
+// saveRadioGuide writes a copy of the built-in radio guide to print. Unlike the
+// plan there is nothing to fill in, so an older copy is replaced.
+func (a *App) saveRadioGuide() error {
+	if err := os.MkdirAll(a.dir, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(a.path(radioFile), radioGuide, 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(a.out, "Saved the radio guide: %s\nOpen it in a browser and print it.\n", a.path(radioFile))
 	return nil
 }
 
