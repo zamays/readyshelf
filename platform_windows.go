@@ -76,3 +76,6 @@ func isFAT32(dir string) bool {
 	ok, _, _ := getVolumeInfo.Call(uintptr(unsafe.Pointer(&root[0])), 0, 0, 0, 0, 0, uintptr(unsafe.Pointer(&fs[0])), uintptr(len(fs)))
 	return ok != 0 && syscall.UTF16ToString(fs) == "FAT32"
 }
+
+// runApart is only needed on a Mac.
+func runApart() bool { return false }

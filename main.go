@@ -74,6 +74,7 @@ type App struct {
 	deleteFirst map[string]bool
 	// saveTo is the folder chosen for new downloads; empty means the last one.
 	saveTo    string
+	rename    func(from, to string) error
 	freeSpace func(dir string) (int64, bool)
 	isFAT32   func(dir string) bool
 	drives    func() []string // the extra drives now connected
@@ -177,7 +178,7 @@ func run(ctx context.Context, argv []string) error {
 		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
-		retryDelay: 5 * time.Second, deleteRetries: 20,
+		retryDelay: 5 * time.Second, deleteRetries: 20, rename: os.Rename,
 		freeSpace: freeSpace, isFAT32: isFAT32, drives: drives,
 	}
 	if path := cleanPath(*to); path != "" {
@@ -201,6 +202,9 @@ func run(ctx context.Context, argv []string) error {
 
 	switch command {
 	case "":
+		if !*noBrowser && runApart() {
+			return nil
+		}
 		err := a.open(ctx, *port, *lan, !*noBrowser)
 		if err != nil && ctx.Err() == nil && runtime.GOOS == "windows" {
 			// Started by double-click, the window would close before anyone
@@ -403,7 +407,32 @@ func (a *App) installBook(ctx context.Context, b Book, again bool) error {
 				old = nil
 			}
 		}
-		if err := a.download(ctx, dir, b, size, sum, mirrors); err != nil {
+		var release func() error
+		var books []Installed // as they were before release
+		unfinished := slices.Contains(l.Pending, b.Key())
+		if old != nil && old.File == b.File {
+			// Taking the item off the list makes the running reader close it.
+			// It is noted as unfinished in case ReadyShelf stops just then.
+			release = func() error {
+				a.describeFolders(l) // so the folder is still recognised once emptied
+				books = slices.Clone(l.Books)
+				l.Books = slices.DeleteFunc(l.Books, func(x Installed) bool { return x.Key() == b.Key() })
+				l.addPending(b.Key(), id)
+				return a.saveLibrary(l)
+			}
+		}
+		err = a.download(ctx, dir, b, size, sum, mirrors, release)
+		if books != nil {
+			l.Books = books
+			old = l.Find(b.Key())
+		}
+		if err != nil {
+			if books != nil {
+				if !unfinished {
+					l.dropPending(b.Key())
+				}
+				err = errors.Join(err, a.saveLibrary(l))
+			}
 			return err
 		}
 		now := Installed{Name: b.Name, Title: b.Title, Edition: b.Edition, Version: b.Version, File: b.File, Size: size, SHA256: sum, Folder: id}
