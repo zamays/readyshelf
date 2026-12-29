@@ -131,7 +131,7 @@ func (a *App) saveRadioGuide() error {
 	if err := os.MkdirAll(a.dir, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(a.path(radioFile), radioGuide, 0o644); err != nil {
+	if err := writeSynced(a.path(radioFile), radioGuide); err != nil {
 		return err
 	}
 	fmt.Fprintf(a.out, "Saved the radio guide: %s\nOpen it in a browser and print it.\n", a.path(radioFile))
