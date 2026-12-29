@@ -10,7 +10,9 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 
 - Downloads Wikipedia in the languages you choose
 - Offers an optional offline map of the world, or of a single country or region
-- Offers other resources: first aid, water and food, repairs, emergency planning
+- Offers other resources: first aid, water and food, homesteading (gardening,
+  animals, foraging, hunting and fishing), repairs, radio, emergency planning
+- Includes a short radio guide: listening, talking and building a receiver
 - Opens in your web browser, with search, without the internet
 - Add, update, check and remove items from the browser, on a computer or a phone
 - Saves downloads where you choose, such as an external drive, and remembers
@@ -59,6 +61,7 @@ commands still work.
 | `readyshelf remove NAME` | Delete an item |
 | `readyshelf verify` | Check files for damage and offer to repair them |
 | `readyshelf plan` | Save a blank household plan to print |
+| `readyshelf radio` | Save the radio guide to print |
 | `readyshelf checklist` | Show the before, during and after summary |
 | `readyshelf checklist --save` | Keep the official checklist PDF offline |
 
@@ -75,6 +78,9 @@ Approximate sizes in December 2026:
 | French Wikipedia without images | 13 GB |
 | Map of the whole world | 78 GB |
 | Map of Canada | 11 GB |
+| Electronics questions and answers | 4.3 GB |
+| Project Gutenberg farming books | 3.4 GB |
+| Gardening questions and answers | 0.9 GB |
 
 - An update downloads the whole new file. The old one is deleted only after the
   new one is verified. If there is not room for both, ReadyShelf warns you and
@@ -116,6 +122,8 @@ It never updates by itself. Updates are offered on the home page, or run
 - Medical content is reference material, not a substitute for professional care.
 - Some resources are written for the US or UK. Local rules and emergency numbers
   differ.
+- Never eat a wild plant or mushroom on the strength of a book or website. Check
+  hunting, fishing and radio rules where you live.
 - Each download keeps its own licence and attribution.
 - ReadyShelf is an independent project. It is not affiliated with or endorsed by
   Kiwix, the Wikimedia Foundation or the Government of Canada.

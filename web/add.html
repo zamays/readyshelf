@@ -21,7 +21,7 @@
 
 <h2>For an emergency</h2>
 {{range .Topics}}
-<fieldset><legend>{{.Title}}</legend>{{range .Choices}}{{template "choice" .}}{{end}}</fieldset>
+<fieldset><legend>{{.Title}}</legend>{{with .Note}}<p class="small">{{.}}</p>{{end}}{{range .Choices}}{{template "choice" .}}{{end}}</fieldset>
 {{end}}
 
 <h2>Offline maps</h2>

@@ -110,8 +110,8 @@ type choice struct {
 }
 
 type group struct {
-	Title   string
-	Choices []choice
+	Title, Note string
+	Choices     []choice
 }
 
 type addData struct {
@@ -184,7 +184,7 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(d.Maps, func(i, j int) bool { return d.Maps[i].Label < d.Maps[j].Label })
 	for _, t := range topics {
-		g := group{Title: t.Title}
+		g := group{Title: t.Title, Note: t.Note}
 		for _, res := range t.Resources {
 			if b, ok := byKey[bookKey(res.Name, res.Edition)]; ok {
 				c := entry(b, res.About)

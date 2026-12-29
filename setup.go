@@ -147,7 +147,11 @@ func (a *App) askResources(ctx context.Context, books []Book) ([]Book, error) {
 				about[key] = r.About
 			}
 		}
-		picked, err := a.pick(ctx, t.Title, available, func(b Book) string { return about[b.Key()] })
+		title := t.Title
+		if t.Note != "" && len(available) > 0 {
+			title += "\n" + t.Note
+		}
+		picked, err := a.pick(ctx, title, available, func(b Book) string { return about[b.Key()] })
 		if err != nil {
 			return nil, err
 		}
