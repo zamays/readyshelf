@@ -118,7 +118,7 @@ func (a *App) saveChecklist(ctx context.Context) error {
 	if err := os.MkdirAll(a.dir, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(a.path(checklistFile), data, 0o644); err != nil {
+	if err := writeSynced(a.path(checklistFile), data); err != nil {
 		return err
 	}
 	fmt.Fprintf(a.out, "Saved %s. Print a copy too.\nPrint the official emergency kit list from your browser:\n  %s\n", a.path(checklistFile), kitPage)

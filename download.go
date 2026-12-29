@@ -84,7 +84,7 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 	}
 	final := filepath.Join(dir, b.File)
 	part := final + ".part"
-	f, err := os.OpenFile(part, os.O_CREATE|os.O_RDWR, 0o644)
+	f, err := openPlain(part)
 	if err != nil {
 		return err
 	}
