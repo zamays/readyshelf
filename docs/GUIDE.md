@@ -13,7 +13,8 @@ Install it first: [INSTALL.md](INSTALL.md).
    - **Wikipedia** in your language. "Without images" is much smaller.
      "Introductions only" is smallest.
    - **For an emergency:** first aid, water and food, homesteading, repairs,
-     radio and planning. Check the date and country of each. Some are unofficial
+     radio, planning, general skills, printable PDF guides, videos and home
+     networks. Check the date and country of each. Some are unofficial
      collections.
    - **Offline maps:** the whole world is very large. One country or region is
      often enough.

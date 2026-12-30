@@ -25,6 +25,7 @@ type Book struct {
 	File     string // e.g. wikipedia_en_all_nopic_2026-12.zim
 	URL      string
 	Size     int64
+	SHA256   string // set only for guides; Kiwix publishes it separately
 }
 
 // Key identifies a book across versions.
@@ -50,7 +51,7 @@ func (b Book) Code() string {
 
 // File names come from the network and become local paths, so accept only this
 // plain shape.
-var fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*_(\d{4}-\d{2}[a-z]?)\.zim$`)
+var fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*_(\d{4}-\d{2}[a-z]?)\.(?:zim|pdf)$`)
 
 type opdsFeed struct {
 	Entries []struct {
@@ -84,7 +85,7 @@ func parseCatalog(r io.Reader) ([]Book, error) {
 			}
 			file := path.Base(u.Path)
 			m := fileNamePattern.FindStringSubmatch(file)
-			if m == nil || e.Name == "" || l.Length <= 0 {
+			if m == nil || isPDF(file) || e.Name == "" || l.Length <= 0 {
 				continue
 			}
 			b := Book{Name: e.Name, Title: strings.TrimSpace(e.Title), Edition: e.Flavour, Version: m[1], Language: e.Language,
@@ -131,7 +132,11 @@ func (a *App) FetchCatalog(ctx context.Context) ([]Book, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	return parseCatalog(resp.Body)
+	books, err := parseCatalog(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	return append(books, a.guides...), nil
 }
 
 // FetchLanguageNames maps language codes such as "eng" to names. It is only

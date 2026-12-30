@@ -1,7 +1,7 @@
 package main
 
-// Resource is a suggested download. Names are Kiwix catalog names; anything the
-// catalog no longer lists is left out of the menu.
+// Resource is a suggested download. Names are Kiwix catalog names, or names of
+// guides in guides.go; anything no longer listed is left out of the menu.
 type Resource struct {
 	Name    string
 	Edition string
@@ -25,6 +25,11 @@ var topics = []Topic{
 		{"medlineplus.gov_en_all", "", "MedlinePlus: health information from the US National Library of Medicine"},
 		{"nhs.uk_en_medicines", "", "NHS Medicines A to Z: how medicines work and how to take them (UK)"},
 		{"zimgit-medicine_en", "", "Field and emergency medicine books, some old (unofficial collection, mostly US)"},
+		{"irp.fas.org_en_military-medicine", "", "US military medical manuals: a small set written for service members"},
+		{"libretexts.org_en_med", "", "Medicine LibreTexts: nursing and health textbooks"},
+		{"medcoe.army.mil_en_borden", "", "Borden Institute: US military medicine textbooks, for trained medics (large)"},
+		{"medicalsciences.stackexchange.com_en_all", "", "Medical science questions and answers from Stack Exchange users (not medical advice)"},
+		{"wwwnc.cdc.gov_en_all", "", "CDC Travelers' Health: diseases, safe food and water (US)"},
 	}},
 	{Title: "Water, cooking and preserving food", Resources: []Resource{
 		{"zimgit-water_en", "", "Collecting and purifying water: documents, some old (unofficial collection, mostly US)"},
@@ -32,6 +37,7 @@ var topics = []Topic{
 		{"usda-2015_en", "", "USDA guide to safe home canning, 2015 (US)"},
 		{"cooking.stackexchange.com_en_all", "", "Cooking questions and answers from Stack Exchange users"},
 		{"publicdomainrecipes.com_en_all", "", "Public Domain Recipes: everyday cooking (community collection)"},
+		{"cuisinelibre.org_fr_all", "", "Cuisine libre: recipes in French (community collection)"},
 	}},
 	// Arranged like the chapters of a homesteading handbook.
 	{Title: "Homesteading: growing, animals, foraging, hunting and fishing", Note: "Never eat a wild plant or mushroom on the strength of a book or website: have someone who knows local species confirm it. Hunting and fishing need licences and have seasons. Older books can give unsafe advice on food and medicine.", Resources: []Resource{
@@ -42,6 +48,10 @@ var topics = []Topic{
 		{"gardenology.org_en_all", "full", "Gardenology: plant and gardening encyclopedia (community wiki)"},
 		{"wikivet.net_en_all", "maxi", "WikiVet: animal health reference, written for veterinary students"},
 		{"outdoors.stackexchange.com_en_all", "", "Outdoor questions and answers: camping, fishing and wild food, from Stack Exchange users"},
+		{"sustainability.stackexchange.com_en_all", "", "Sustainable living questions and answers from Stack Exchange users"},
+		{"pets.stackexchange.com_en_all", "", "Pet care questions and answers from Stack Exchange users"},
+		{"100r.co_en_all", "", "Hundred Rabbits: low-tech living with little power and water (one team's experience)"},
+		{"ekopedia_fr_all", "maxi", "Ekopedia in French: practical sustainable living (community wiki)"},
 	}},
 	{Title: "Emergency planning", Resources: []Resource{
 		{"ready.gov_en_all", "", "Ready.gov: plans and kits for disasters (US)"},
@@ -54,10 +64,38 @@ var topics = []Topic{
 		{"energypedia_en_all", "nopic", "Energypedia: off-grid and renewable energy (community wiki)"},
 		{"woodworking.stackexchange.com_en_all", "", "Woodworking questions and answers from Stack Exchange users"},
 		{"zimgit-knots_en", "", "Illustrated guides to knots (unofficial collection)"},
+		{"restarters_en_all", "maxi", "Restarters: how household devices work and how to fix them (community wiki)"},
+		{"diy.stackexchange.com_en_all", "", "Home repair questions and answers from Stack Exchange users"},
+		{"mechanics.stackexchange.com_en_all", "", "Car and motorcycle repair questions and answers from Stack Exchange users"},
+		{"bicycles.stackexchange.com_en_all", "", "Bicycle repair and use questions and answers from Stack Exchange users"},
+		{"crafts.stackexchange.com_en_all", "", "Crafts questions and answers from Stack Exchange users"},
+		{"libretexts.org_en_workforce", "", "Workforce LibreTexts: trade and job-skill textbooks"},
 	}},
 	{Title: "Radio and communication", Note: "ReadyShelf also has a short radio guide built in: see Radio guide on the home page, or run \"readyshelf radio\".", Resources: []Resource{
 		{"ham.stackexchange.com_en_all", "", "Amateur radio questions and answers from Stack Exchange users"},
 		{"electronics.stackexchange.com_en_all", "", "Electronics questions and answers, for building and fixing radios (large)"},
+	}},
+	{Title: "General skills and field manuals", Resources: []Resource{
+		{"wikibooks_en_all", "nopic", "Wikibooks: open textbooks, including first aid; some books are unfinished (large)"},
+		{"wikibooks_fr_all", "nopic", "Wikibooks in French: open textbooks, some unfinished"},
+		{"wikiciv_en_all", "maxi", "WikiCiv: rebuilding basic technology from scratch (small community wiki)"},
+		{"scoutwiki.org_en_all", "maxi", "ScoutWiki: a community wiki about Scouting"},
+		{"armypubs_en_all", "", "US Army publications: manuals among much military administration (large)"},
+	}},
+	{Title: "Printable guides (PDF)", Note: "These come from their publishers, not Kiwix, and open as PDF files.", Resources: []Resource{
+		{"guide-are-you-ready", "", "FEMA, Are You Ready?: preparing a household for emergencies (US, 2020)"},
+		{"guide-nuclear-war-survival-skills", "", "Nuclear War Survival Skills: fallout shelters, water and ventilation (1987; its view that low radiation doses are healthy is not accepted)"},
+	}},
+	{Title: "Preparedness videos", Note: "These are videos by individual YouTubers, not official advice.", Resources: []Resource{
+		{"canadian-prepper_en_winterprepping", "", "Canadian Prepper: getting through winter emergencies"},
+		{"canadian-prepper_en_preppingfood", "", "Canadian Prepper: long-term food storage"},
+		{"urban-prepper_en_all", "", "Urban Prepper: preparedness in towns and cities"},
+		{"lrnselfreliance_en_all", "", "Learning Self-Reliance: preparedness, survival and beekeeping"},
+	}},
+	{Title: "Computers and home networks", Resources: []Resource{
+		{"raspberrypi.stackexchange.com_en_all", "", "Raspberry Pi questions and answers from Stack Exchange users"},
+		{"openwrt.org_en_all", "", "OpenWrt: turning a home router into a local network you control"},
+		{"superuser.com_en_all", "", "Computer troubleshooting questions and answers from Stack Exchange users (large)"},
 	}},
 }
 
