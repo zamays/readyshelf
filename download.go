@@ -36,6 +36,9 @@ type metalink struct {
 }
 
 func (a *App) fetchMetalink(ctx context.Context, b Book) (size int64, sha string, mirrors []string, err error) {
+	if b.SHA256 != "" { // a guide: ReadyShelf already knows what to expect
+		return b.Size, b.SHA256, []string{b.URL}, nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, catalogTimeout)
 	defer cancel()
 	resp, err := a.get(ctx, b.URL+".meta4")
@@ -140,6 +143,9 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 		}
 		if failures++; failures >= mirrorRounds*len(mirrors) {
 			p.end()
+			if b.SHA256 != "" {
+				return fmt.Errorf("download failed; run the same command again to continue. If it keeps failing, the publisher may have changed the file: %w", err)
+			}
 			return fmt.Errorf("download failed; run the same command again to continue: %w", err)
 		}
 		if turn%len(mirrors) == len(mirrors)-1 { // every mirror tried once
@@ -159,6 +165,9 @@ func (a *App) download(ctx context.Context, dir string, b Book, size int64, want
 	}
 	if got := hex.EncodeToString(sum.Sum(nil)); got != want {
 		os.Remove(part)
+		if b.SHA256 != "" {
+			return errors.New("the file does not match the copy ReadyShelf expects, so it was discarded; it was damaged on the way, or the publisher has changed it")
+		}
 		return errors.New("the downloaded file is damaged (wrong checksum), so it was discarded; please try again")
 	}
 	if err := a.replace(part, final, release); err != nil {

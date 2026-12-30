@@ -94,9 +94,9 @@ folders() {
 names() {
 	echo digital-disruption-checklist.pdf
 	[ -f "$json" ] || return 0
-	sed -n 's/^ *"file": "\([^"/]*\.zim\)",\{0,1\}$/\1/p' "$json"
+	sed -nE 's/^ *"file": "([^"/]*\.(zim|pdf))",?$/\1/p' "$json"
 	# Old versions still waiting to be deleted.
-	sed -n '/^  "obsolete": \[/,/^  \]/s/^    "\([^"]*\.zim\)",\{0,1\}$/\1/p' "$json" | sed 's|.*/||'
+	sed -nE '/^  "obsolete": \[/,/^  \]/s/^    "([^"]*\.(zim|pdf))",?$/\1/p' "$json" | sed 's|.*/||'
 }
 
 downloads() {
@@ -109,7 +109,8 @@ downloads() {
 			[ ! -f "$folder/$name" ] || echo "$folder/$name"
 		done
 		# Unfinished downloads.
-		for part in "$folder"/*_[0-9][0-9][0-9][0-9]-[0-9][0-9]*.zim.part; do
+		for part in "$folder"/*_[0-9][0-9][0-9][0-9]-[0-9][0-9]*.zim.part \
+			"$folder"/guide-*.pdf.part; do
 			[ ! -f "$part" ] || echo "$part"
 		done
 	done
@@ -195,7 +196,7 @@ if [ "$data" = yes ]; then
 	printf '%s\n' "$list" | while IFS= read -r folder; do
 		[ -d "$folder" ] || continue
 		# Keep the folder's own list if it still describes files that stay.
-		if [ -z "$(find "$folder" -maxdepth 1 -name '*.zim' 2>/dev/null)" ] || [ -n "$dry" ]; then
+		if [ -z "$(find "$folder" -maxdepth 1 \( -name '*.zim' -o -name 'guide-*.pdf' \) 2>/dev/null)" ] || [ -n "$dry" ]; then
 			run rm -f "$folder/readyshelf-folder.json" "$folder/readyshelf-folder.json.tmp"
 		fi
 		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock"

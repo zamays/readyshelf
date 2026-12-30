@@ -79,6 +79,7 @@ type App struct {
 	freeSpace func(dir string) (int64, bool)
 	isFAT32   func(dir string) bool
 	drives    func() []string // the extra drives now connected
+	guides    []Book          // PDFs offered beside the Kiwix catalog
 }
 
 // input reads lines without blocking cancellation.
@@ -180,7 +181,7 @@ func run(ctx context.Context, argv []string) error {
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20, rename: os.Rename,
-		freeSpace: freeSpace, isFAT32: isFAT32, drives: drives,
+		freeSpace: freeSpace, isFAT32: isFAT32, drives: drives, guides: builtinGuides,
 	}
 	if path := cleanPath(*to); path != "" {
 		a.saveTo = fullPath(path)
@@ -347,7 +348,7 @@ func (a *App) reportUpdates(l *Library, books []Book) []Update {
 		fmt.Fprintf(a.out, "%s: you have %s, %s is available (%s)%s\n", u.Old.Key(), u.Old.Version, u.New.Version, humanSize(u.New.Size), note)
 	}
 	for _, m := range missing {
-		fmt.Fprintf(a.out, "%s: no longer offered by Kiwix, so it cannot be updated. Your copy still works.\n", m.Key())
+		fmt.Fprintf(a.out, "%s: no longer offered, so it cannot be updated. Your copy still works.\n", m.Key())
 	}
 	if len(updates) == 0 {
 		fmt.Fprintln(a.out, "No newer versions available.")

@@ -68,6 +68,8 @@ func (s *web) contentHandler() http.Handler {
 			http.Error(w, "Read only.", http.StatusMethodNotAllowed)
 		case r.URL.Path == "/": // the reader's home button
 			http.Redirect(w, r, s.address(r, s.port)+"/", http.StatusFound)
+		case strings.HasPrefix(r.URL.Path, guidePath):
+			s.serveGuide(w, r)
 		default:
 			proxy.ServeHTTP(w, r)
 		}

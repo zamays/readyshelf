@@ -114,7 +114,7 @@ func (a *App) repair(ctx context.Context, damaged []Installed) error {
 	for _, d := range damaged {
 		i := slices.IndexFunc(books, func(b Book) bool { return b.Key() == d.Key() })
 		if i < 0 {
-			fmt.Fprintf(a.out, "%s: Kiwix no longer offers it\n", d.Key())
+			fmt.Fprintf(a.out, "%s: it is no longer offered\n", d.Key())
 			continue
 		}
 		found = append(found, books[i])

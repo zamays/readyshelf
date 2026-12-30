@@ -96,7 +96,7 @@ func (a *App) installedFiles() ([]string, error) {
 	}
 	var files []string
 	for _, b := range l.Books {
-		if a.present(l, b) {
+		if a.present(l, b) && !isPDF(b.File) { // the reader opens only ZIM files
 			name, _ := a.locate(l, b)
 			files = append(files, name)
 		}

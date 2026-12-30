@@ -58,7 +58,10 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 		_, err := os.Stat(name)
 		item := shelfItem{Key: b.Key(), Label: s.installedLabel(b), Size: humanSize(b.Size), Version: b.Version,
 			Link: content + "/viewer#" + b.Key(), Missing: connected && err != nil, Away: !connected,
-			Searchable: connected && err == nil && !strings.HasPrefix(b.Name, mapPrefix)}
+			Searchable: connected && err == nil && !strings.HasPrefix(b.Name, mapPrefix) && !isPDF(b.File)}
+		if isPDF(b.File) {
+			item.Link = content + guidePath + b.Key() + ".pdf"
+		}
 		if manages && b.Folder != "" {
 			item.Folder, d.Elsewhere = l.Folders[b.Folder], true
 			if item.Away && local(r) {

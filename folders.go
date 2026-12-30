@@ -139,7 +139,7 @@ func (a *App) describeFolders(l *Library) {
 		// Downloads that another computer put here stay on the list.
 		for _, b := range old.Books {
 			listed := slices.ContainsFunc(info.Books, func(x Installed) bool { return x.File == b.File })
-			if !listed && safeBook(b) && holds(dir, b) && !slices.Contains(l.Obsolete, entry(id, b.File)) {
+			if !listed && a.safeBook(b) && holds(dir, b) && !slices.Contains(l.Obsolete, entry(id, b.File)) {
 				info.Books = append(info.Books, b)
 			}
 		}
@@ -352,7 +352,10 @@ var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // safeBook accepts only what ReadyShelf itself would have written, since the
 // list may come from a drive that someone else prepared.
-func safeBook(b Installed) bool {
+func (a *App) safeBook(b Installed) bool {
+	if isPDF(b.File) {
+		return a.knownGuide(b)
+	}
 	m := fileNamePattern.FindStringSubmatch(b.File)
 	return m != nil && m[1] == b.Version && safeName.MatchString(b.Name) &&
 		(b.Edition == "" || safeName.MatchString(b.Edition)) &&
@@ -385,7 +388,7 @@ func (a *App) addFolder(dir string) (added int, err error) {
 		l.Folders[info.ID] = dir
 		a.cleanObsolete(l) // what was removed here does not come back
 		for _, b := range info.Books {
-			if !safeBook(b) || !holds(dir, b) {
+			if !a.safeBook(b) || !holds(dir, b) {
 				continue
 			}
 			b.Folder, b.Skipped = info.ID, ""

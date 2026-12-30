@@ -277,7 +277,7 @@ func (a *App) changeLibrary(change func(l *Library)) error {
 	})
 }
 
-var partSuffix = regexp.MustCompile(`^_\d{4}-\d{2}[a-z]?\.zim\.part$`)
+var partSuffix = regexp.MustCompile(`^_\d{4}-\d{2}[a-z]?\.(?:zim|pdf)\.part$`)
 
 // removeParts deletes unfinished downloads of any version of a book in dir.
 func removeParts(dir, key string) {

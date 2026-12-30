@@ -11,7 +11,10 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Downloads Wikipedia in the languages you choose
 - Offers an optional offline map of the world, or of a single country or region
 - Offers other resources: first aid, water and food, homesteading (gardening,
-  animals, foraging, hunting and fishing), repairs, radio, emergency planning
+  animals, foraging, hunting and fishing), repairs, radio, emergency planning,
+  general skills, preparedness videos and home networks
+- Offers printable PDF guides from their publishers, such as FEMA's
+  *Are You Ready?*
 - Includes a short radio guide: listening, talking and building a receiver
 - Opens in your web browser, with search, without the internet
 - Add, update, check and remove items from the browser, on a computer or a phone
