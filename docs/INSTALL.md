@@ -49,20 +49,35 @@ drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
 
 ## Closing and removing
 Press **Close ReadyShelf** at the bottom of its home page. Removing the program
-does not remove your downloads; delete the `ReadyShelf` folder in your home
-folder for that.
+does not remove your downloads.
 
-On a Mac or Linux, [uninstall.sh](../scripts/uninstall.sh) can do both. Download
-it, then in the folder it is in, run:
+### Remove the program
+- **Windows:** uninstall ReadyShelf in **Settings → Apps**.
+- **Mac:** drag ReadyShelf from Applications to the Trash.
+- **Linux and Raspberry Pi:** run `sudo apt remove readyshelf`. If you set it to
+  start with the computer, first run
+  `sudo systemctl disable --now readyshelf@$USER`.
+- **Unpacked `.tar.gz`:** delete the folder you unpacked.
+
+### Delete your downloads
+This step is optional. Downloads are in the `ReadyShelf` folder in your home
+folder (your user folder on Windows).
+
+**Your household plan is in that folder too.** If you have filled it in, copy
+`household-plan.html` somewhere else before you delete the folder.
+
+If you saved downloads to another drive or a folder you chose, delete them there
+as well.
+
+### Or use the script (Mac and Linux)
+[uninstall.sh](../scripts/uninstall.sh) can do both steps. Download it, then in
+the folder it is in, run:
 
     bash uninstall.sh
 
 It lists what it found and asks before removing anything, then asks separately
 whether to delete your downloads, including those on connected drives. It keeps
 your household plan. Run `bash uninstall.sh --help` for the options.
-
-On Windows, uninstall ReadyShelf in **Settings → Apps**, then delete the
-`ReadyShelf` folder if you do not want your downloads.
 
 ## First test
 Add a small item (Wikipedia `cr`, without images). Turn Wi-Fi off, close
