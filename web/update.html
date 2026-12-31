@@ -1,0 +1,21 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{if .Back}}
+<p>Go back from version {{$v.Version}} to <strong>version {{.Version}}</strong>?</p>
+<p>ReadyShelf closes and opens again. Your library and settings stay as they are.</p>
+{{else if .Package}}
+<p>Download <strong>ReadyShelf {{.Name}}</strong> and check that it is genuine?</p>
+<p>On Linux, installing it needs your password. ReadyShelf shows you the command to run.</p>
+{{else}}
+<p>Update from version {{$v.Version}} to <strong>ReadyShelf {{.Name}}</strong>?</p>
+<p>ReadyShelf downloads it, checks that it is genuine, then closes and opens again. This takes a few minutes. People reading your library on other devices are interrupted briefly.</p>
+<p>Version {{$v.Version}} is kept. If the new one does not start, ReadyShelf goes back to it by itself.</p>
+{{end}}
+<form method="post" class="actions" action="/update{{if .Back}}/back{{end}}">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <input type="hidden" name="version" value="{{.Version}}">
+  <button>{{if .Back}}Go back{{else if .Package}}Download{{else}}Update now{{end}}</button>
+  <a href="/">Not now</a>
+</form>
+{{end}}
+{{end}}

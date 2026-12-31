@@ -108,7 +108,24 @@ const say = (text) => {
 };
 // A page that opens with the result in place is not read out, so repeat it.
 if (job && job.dataset.running !== "true") setTimeout(() => say(document.getElementById("state").textContent), 500);
-if (job && job.dataset.running === "true") {
+// While ReadyShelf restarts into another version, wait for it to answer again.
+const restarted = async () => {
+  say("ReadyShelf is restarting.");
+  let gone = false;
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 1000));
+    try {
+      const answer = await fetch("/ping", { cache: "no-store" });
+      // Another version, or the same one again because the change did not work.
+      if (answer.headers.get("Readyshelf-Version") !== job.dataset.version || gone) return location.replace("/");
+    } catch {
+      gone = true;
+    }
+  }
+};
+if (job && job.dataset.restarting === "true") {
+  restarted();
+} else if (job && job.dataset.running === "true") {
   const bar = document.getElementById("bar");
   // Screen readers are told about each new step and each tenth of a download,
   // at most twice a minute. The amount on screen changes every second.
@@ -122,7 +139,7 @@ if (job && job.dataset.running === "true") {
   const poll = async () => {
     try {
       const s = await (await fetch("/status.json", { cache: "no-store" })).json();
-      if (!s.running) return location.reload();
+      if (!s.running || s.restarting) return location.reload();
       sayProgress(s);
       if (s.total > 0) {
         bar.value = (100 * s.done) / s.total;

@@ -1,7 +1,7 @@
 package main
 
-// Whether GitHub has a newer ReadyShelf. Nothing is downloaded or installed:
-// people are only told where to get it.
+// Whether GitHub has a newer ReadyShelf. People are told where to get it;
+// selfupdate.go fetches it for those who turned on "Update now".
 
 import (
 	"cmp"
@@ -24,9 +24,15 @@ const (
 )
 
 type release struct {
-	Tag        string `json:"tag_name"`
-	Draft      bool   `json:"draft"`
-	Prerelease bool   `json:"prerelease"`
+	Tag        string         `json:"tag_name"`
+	Draft      bool           `json:"draft"`
+	Prerelease bool           `json:"prerelease"`
+	Assets     []releaseAsset `json:"assets"`
+}
+
+type releaseAsset struct {
+	Name string `json:"name"`
+	URL  string `json:"browser_download_url"`
 }
 
 // Only tags of this shape are ever shown or put in a link.

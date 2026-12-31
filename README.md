@@ -29,6 +29,8 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Checks for newer versions of your downloads, and on GitHub for a newer
   ReadyShelf, when it starts, and **never updates without asking** (you can turn
   the checks off in **Settings**)
+- Can update itself when you press **Update now** (off until you turn it on),
+  from signed releases only, keeping the version before
 - Resumes interrupted downloads and verifies every file before using it
 - Creates a blank household plan to print and fill in
 - Summarises what to do before, during and after a disruption, based on Canada's

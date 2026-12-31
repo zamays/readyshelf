@@ -189,8 +189,8 @@ page. You choose:
 item again. The old copy stays until the new one is verified.
 
 It also asks GitHub whether there is a newer ReadyShelf, and links to the
-download if there is. It does not install it: see
-[Upgrading](INSTALL.md#upgrading).
+download if there is. It installs it only if you turn on **Update now** and
+press it: see below.
 
 Under **Updates**, **Settings** lets you:
 
@@ -201,7 +201,28 @@ Under **Updates**, **Settings** lets you:
   test versions that may have bugs; leave it off on a computer you rely on.
   Until ReadyShelf has its first full release, you are told about pre-releases
   either way.
+- **Show an "Update now" button** (off to begin with). Only the computer
+  running ReadyShelf sees this.
 - **Show skipped updates again**, if you chose **Skip this version**.
+
+### Update now
+With the button turned on, the computer running ReadyShelf offers **Update
+now** beside a newer version. ReadyShelf downloads it, checks that it was
+signed by ReadyShelf's maker, then closes and opens again. Other devices cannot
+press it.
+
+- It waits until no download, file check or manual upload is running.
+- The version you had is kept. If the new one does not start, ReadyShelf goes
+  back by itself. Later, **Settings** has **Go back to version …**.
+- On Windows and Mac, you should not need to approve the new version by hand.
+- **Linux package (`.deb`):** ReadyShelf downloads and checks the file, then
+  shows the command that installs it. It never asks for your password.
+- **Raspberry Pi with no screen:** over SSH, run `readyshelf self-update`, then
+  the commands it shows.
+- The button does not appear if ReadyShelf was started as a service or with
+  `--no-browser`, if you may not change the program's folder, or on a Mac if
+  ReadyShelf was not moved into Applications. Use
+  [Upgrading](INSTALL.md#upgrading) then.
 
 Check about twice a year, and print a new plan when your details change.
 

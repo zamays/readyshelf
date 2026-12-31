@@ -75,6 +75,10 @@ package=""
 if [ "$os" = Darwin ]; then
 	for app in "$root/Applications/ReadyShelf.app" "$HOME/Applications/ReadyShelf.app"; do
 		[ ! -d "$app" ] || apps+="$app"$'\n'
+		# Kept beside it by "Update now": the version before, and a download.
+		for kept in "${app%/*}"/.ReadyShelf-{previous,update,update-swap}; do
+			[ ! -d "$kept" ] || apps+="$kept"$'\n'
+		done
 	done
 elif [ -z "$root" ] && command -v dpkg-query >/dev/null &&
 	dpkg-query -W -f='${Status}' readyshelf 2>/dev/null | grep -q 'install ok installed'; then
@@ -201,7 +205,9 @@ if [ "$data" = yes ]; then
 			run rm -f "$folder/readyshelf-folder.json" "$folder/readyshelf-folder.json.tmp"
 		fi
 		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock" \
-			"$dir/settings.json" "$dir/settings.json.tmp"
+			"$dir/settings.json" "$dir/settings.json.tmp" "$dir/update.json" "$dir/previous.json"
+		# A Linux package downloaded by ReadyShelf.
+		[ "$folder" != "$dir" ] || [ ! -d "$dir/updates" ] || run rm -rf "$dir/updates"
 		if [ "$folder" = "$dir" ] && [ -d "$dir/search-index" ]; then
 			# The text ReadyShelf read for searching: folders named by 16 letters and numbers.
 			find "$dir/search-index" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9a-f]{16}$' | while IFS= read -r part; do

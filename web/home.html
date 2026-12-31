@@ -1,5 +1,9 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
+{{with .Updated}}
+{{if .OK}}<p class="notice" role="status">ReadyShelf was updated. This is version {{.Version}}.</p>
+{{else}}<p class="notice warn" role="status"><strong>Warning:</strong> ReadyShelf could not change to version {{.Version}}, so you still have version {{$v.Version}}. {{.Problem}}</p>{{end}}
+{{end}}
 {{if .Job.Running}}<p class="notice" role="status">{{.Job.Title}} is in progress. {{if $v.Manager}}<a href="/status">See progress</a>{{end}}</p>{{end}}
 {{if .Warning}}<p class="notice warn"><strong>Warning:</strong> {{.Warning}}</p>{{end}}
 {{if .ReaderError}}<p class="notice warn"><strong>Warning:</strong> {{.ReaderError}}</p>{{end}}
@@ -45,8 +49,8 @@
 <ul class="shelf todo">
 {{with .Release}}
   <li>
-    <div><strong>ReadyShelf {{.Name}}</strong> is available. <span class="small">Close ReadyShelf before you install it.</span></div>
-    <div class="does"><a class="button" href="{{.Link}}">Download it<span class="hidden">: ReadyShelf {{.Name}}</span></a></div>
+    <div><strong>ReadyShelf {{.Name}}</strong> is available. {{if not .Button}}<span class="small">Close ReadyShelf before you install it.</span>{{end}}</div>
+    <div class="does">{{if .Button}}<a class="button" href="/update">Update now<span class="hidden">: ReadyShelf {{.Name}}</span></a> <a href="{{.Link}}">Download it yourself</a>{{else}}<a class="button" href="{{.Link}}">Download it<span class="hidden">: ReadyShelf {{.Name}}</span></a>{{end}}</div>
   </li>
 {{end}}
 {{range .Updates}}

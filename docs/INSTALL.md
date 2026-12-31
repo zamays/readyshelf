@@ -48,6 +48,9 @@ See [readyshelf.service](../packaging/readyshelf.service) for using an external
 drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
 
 ## Upgrading
+From version 0.5.0, ReadyShelf can also update itself: see
+[Update now](GUIDE.md#update-now). To do it by hand:
+
 1. **Close ReadyShelf first**, with **Close ReadyShelf** on its home page. If the
    old one is still running, the new one cannot open and tells you to close it.
 2. Download the new version and install it the same way as the first time. On a
@@ -73,6 +76,10 @@ does not remove your downloads.
   start with the computer, first run
   `sudo systemctl disable --now readyshelf@$USER`.
 - **Unpacked `.tar.gz`:** delete the folder you unpacked.
+
+If you used **Update now** on a Mac, the version before is kept as a hidden item
+in Applications, `.ReadyShelf-previous`. Press Command-Shift-period in the
+Applications folder to see it, or use the script below, which removes it.
 
 ### Delete your downloads
 This step is optional. Downloads are in the `ReadyShelf` folder in your home

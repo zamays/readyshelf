@@ -4,6 +4,7 @@ package main
 // time, so the page can be closed and reopened while they continue.
 
 import (
+	"cmp"
 	"context"
 	"io"
 	"slices"
@@ -20,6 +21,9 @@ type jobStatus struct {
 	Error   string   `json:"error,omitempty"`
 	Stopped bool     `json:"-"` // by the person, so Error is not a problem
 	Damaged []string `json:"-"` // keys a file check found broken
+
+	Restarting bool     `json:"restarting,omitempty"` // into another version
+	Commands   []string `json:"-"`                    // to type to finish an update
 }
 
 type jobs struct {
@@ -28,6 +32,8 @@ type jobs struct {
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
 	line   []byte
+	// stopNote replaces the usual words when the job is stopped.
+	stopNote string
 }
 
 // Write collects the messages a command would print in the terminal.
@@ -61,7 +67,7 @@ func (j *jobs) snapshot() jobStatus {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	s := j.status
-	s.Log, s.Damaged = slices.Clone(s.Log), slices.Clone(s.Damaged)
+	s.Log, s.Damaged, s.Commands = slices.Clone(s.Log), slices.Clone(s.Damaged), slices.Clone(s.Commands)
 	return s
 }
 
@@ -74,7 +80,7 @@ func (j *jobs) start(ctx context.Context, base *App, title string, work func(con
 		return false
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	j.status, j.cancel, j.line = jobStatus{Running: true, Title: title}, cancel, nil
+	j.status, j.cancel, j.line, j.stopNote = jobStatus{Running: true, Title: title}, cancel, nil, ""
 	a := *base
 	a.out, a.in, a.onProgress = io.MultiWriter(j, base.out), nil, j.progress
 	j.wg.Add(1)
@@ -84,10 +90,13 @@ func (j *jobs) start(ctx context.Context, base *App, title string, work func(con
 		err := work(ctx, &a)
 		j.mu.Lock()
 		defer j.mu.Unlock()
+		if j.status.Restarting {
+			return // it ends with this program
+		}
 		j.status.Running = false
 		if ctx.Err() != nil {
 			j.status.Stopped = true
-			j.status.Error = "Stopped. What was downloaded so far is kept, so you can continue later."
+			j.status.Error = cmp.Or(j.stopNote, "Stopped. What was downloaded so far is kept, so you can continue later.")
 		} else if err != nil {
 			j.status.Error = err.Error()
 		}
@@ -98,9 +107,15 @@ func (j *jobs) start(ctx context.Context, base *App, title string, work func(con
 func (j *jobs) stop() {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if j.status.Running {
+	if j.status.Running && !j.status.Restarting {
 		j.cancel()
 	}
+}
+
+func (j *jobs) set(change func(*jobs)) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	change(j)
 }
 
 func (j *jobs) damaged(keys []string) {

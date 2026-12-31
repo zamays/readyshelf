@@ -38,8 +38,9 @@ type homeData struct {
 	Dir                  string
 	Elsewhere            bool // some items are in other folders
 	CanQuit, AddFolder   bool
-	Release              *releaseLink // a newer ReadyShelf
-	News                 string       // says what waits further down the page
+	Release              *releaseLink  // a newer ReadyShelf
+	News                 string        // says what waits further down the page
+	Updated              *updateResult // how updating ReadyShelf went
 }
 
 func news(d homeData) string {
@@ -125,6 +126,12 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		d.Release = s.knownRelease()
+		if local(r) {
+			if d.Release != nil {
+				d.Release.Button = s.offersButton(r)
+			}
+			d.Updated = s.a.lastUpdate()
+		}
 		d.Dir = s.a.dir
 		d.CanQuit = s.quit != nil && local(r)
 		d.AddFolder = local(r)

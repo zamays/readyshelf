@@ -21,4 +21,18 @@ especially. Say which country it is for, and whether it is unofficial. Then run
 4. For a test version, tick **Set as a pre-release**. ReadyShelf offers full
    releases to everyone, and pre-releases only to people who opted in (or to
    everyone while there is no full release yet).
-5. Publish it. Never move the tag of a published release: release a new version.
+5. Before publishing, sign it, so that **Update now** accepts it:
+
+       go run ./tools/signrelease sign v1.0.0
+
+   It downloads the draft's files, checks them against `SHA256SUMS`, shows the
+   files and the commit, asks for the passphrase and uploads `SHA256SUMS.sig`.
+   It needs `gh`, signed in. Unsigned releases still work: people download them
+   by hand. Never change a file after signing without signing again.
+
+   Once, before the first release with the button:
+   `go run ./tools/signrelease keygen`, then commit `releasekeys.txt`. Keep the
+   private keys off GitHub and keep the spare somewhere else. To replace a key,
+   release a version that lists the new one, signed with a key the old
+   versions know.
+6. Publish it. Never move the tag of a published release: release a new version.
