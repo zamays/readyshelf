@@ -1,0 +1,8 @@
+{{define "content"}}
+<p>Delete <strong>{{.Data.Name}}</strong> ({{.Data.Size}})? The file is erased. ReadyShelf keeps no copy.</p>
+<form method="post" action="/manuals/remove">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <input type="hidden" name="file" value="{{.Data.File}}">
+  <div class="actions"><button class="danger">Delete it</button> <a class="button quiet" href="/manuals">Keep it</a></div>
+</form>
+{{end}}

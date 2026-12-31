@@ -20,7 +20,8 @@ Install it first: [INSTALL.md](INSTALL.md).
      often enough.
    - **Checklist and household plan.**
 4. Press **Review**, check the size against your free space, then **Start
-   downloading**. To save somewhere else, such as an external drive, choose it
+   downloading**. Read any warning there: one edition of Wikipedia per language
+   is enough, and the whole-world map already includes each country. To save somewhere else, such as an external drive, choose it
    under **Save to** first.
 
 Large downloads can take hours. You may close the browser page, but leave
@@ -66,6 +67,44 @@ article and a map. If it works now, it will work when you need it.
 ## Print what you should not depend on a computer for
 On **Prepare**, print the household plan, the checklist and the radio guide, and
 fill in the plan by hand. Power can fail too.
+
+## My manuals
+Keep the manuals for your own things, such as a furnace, generator, well pump,
+radio or car, next to the rest of your library.
+
+Open **My manuals** on the home page. Save each PDF with your web browser
+while the internet works, then add it:
+
+- **Drag and drop** your PDFs onto the page and press **Add**. You can drop
+  several at once. This is the easiest way on a computer.
+- **Choose files** with the same box, on a phone or tablet. From another device,
+  this needs `--lan` and a password
+  (see [Phones and other computers](#phones-and-other-computers)).
+- **Copy into the folder:** the page shows it, on the computer that runs
+  ReadyShelf.
+
+Adding a file through the page copies it: your original stays where it is, and
+deleting the manual in ReadyShelf does not touch it. Each file can be up to
+512 MB.
+
+To remove one, press **Delete** beside it and confirm. The file is erased, and
+ReadyShelf keeps no copy. Adding a manual never replaces one you have. Anyone
+who can open ReadyShelf can read them.
+
+## Keep everything in one place
+- **List what you own:** furnace, water heater, sump and well pumps, generator,
+  stove, fridge, router, radios, car, power tools. Add a manual for each.
+- **Name by item first**, so the list groups itself: `Furnace - Brand Model -
+  owner's manual`. Add `- wiring` or `- parts` for extra documents.
+- **Add your own notes as PDFs:** where the water and gas shut-offs are, filter
+  sizes, fuse ratings, photos of model labels. Leave out passwords, account
+  numbers and ID documents.
+- **Print the few you need in a power cut**, such as the generator's.
+- **One drive for everything:** downloads can go to an external drive, but
+  manuals, the household plan and the checklist stay in the library folder. To
+  keep those on the drive too, run `readyshelf --dir /path/to/folder`, and use
+  the same `--dir` every time.
+- **Keep a second copy** of the `manuals` folder, for example on a USB stick.
 
 ## Radio
 **Radio guide** on the home page covers what you can still listen to, radios you

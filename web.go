@@ -26,7 +26,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "message"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return m
@@ -303,6 +303,10 @@ func (s *web) handler() http.Handler {
 			http.Redirect(w, r, s.address(r, s.contentPort)+r.URL.RequestURI(), http.StatusFound)
 		})
 	}
+	mux.HandleFunc("GET /manuals", s.manualsPage)
+	mux.HandleFunc("POST "+uploadPath, s.uploadManuals)
+	mux.HandleFunc("GET /manuals/remove", s.managed(s.confirmRemoveManual))
+	s.change(mux, "/manuals/remove", s.removeManual)
 	mux.HandleFunc("GET /signin", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, 200, "signin", "Sign in", "")
 	})
@@ -334,7 +338,11 @@ func (s *web) handler() http.Handler {
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		limit := int64(1 << 20)
+		if r.URL.Path == uploadPath {
+			limit = maxUpload
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		mux.ServeHTTP(w, r)
 	})
 }

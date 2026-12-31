@@ -70,6 +70,8 @@ func (s *web) contentHandler() http.Handler {
 			http.Redirect(w, r, s.address(r, s.port)+"/", http.StatusFound)
 		case strings.HasPrefix(r.URL.Path, guidePath):
 			s.serveGuide(w, r)
+		case strings.HasPrefix(r.URL.Path, manualsPath):
+			s.serveManual(w, r)
 		default:
 			proxy.ServeHTTP(w, r)
 		}

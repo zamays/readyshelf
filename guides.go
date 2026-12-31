@@ -55,6 +55,13 @@ func (a *App) knownGuide(i Installed) bool {
 	})
 }
 
+func pdfHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Type", "application/pdf")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+}
+
 // serveGuide shows a downloaded PDF. It is on the content port, away from the
 // pages that change the library.
 func (s *web) serveGuide(w http.ResponseWriter, r *http.Request) {
@@ -70,9 +77,6 @@ func (s *web) serveGuide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, _ := s.a.locate(l, *b)
-	h := w.Header()
-	h.Set("Content-Type", "application/pdf")
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+	pdfHeaders(w)
 	http.ServeFile(w, r, name)
 }

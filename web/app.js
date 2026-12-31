@@ -15,6 +15,8 @@ for (const input of document.querySelectorAll("input[data-filter]")) {
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
 }
 
+const size = (n) => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " kB";
+
 // "Select all" boxes tick every download inside their part of the page,
 // including rows that a search is hiding. They have no name, so they are never
 // sent with the form.
@@ -33,7 +35,18 @@ if (selectAll.length) {
   for (const all of selectAll) {
     all.closest(".selectall").hidden = false;
     all.addEventListener("change", () => {
-      for (const box of boxes(all)) box.checked = all.checked;
+      const list = boxes(all);
+      // The checklist box is not a download from the list, so it is not counted.
+      const items = list.filter((box) => box.name === "item");
+      if (all.checked && items.filter((box) => !box.checked).length > 1) {
+        const total = items.reduce((sum, box) => sum + Number(box.dataset.bytes), 0);
+        const sure = confirm("Are you sure? This ticks " + items.length + " downloads, " + size(total) +
+          " in all. That can take days and fill a drive, and many people need only a few of them." +
+          "\n\nNothing is downloaded until you review and start.");
+        if (!sure) return show(); // put the boxes back as they were
+      }
+      for (const box of list) box.checked = all.checked;
+      show();
     });
   }
   document.getElementById("choices").addEventListener("change", show);
@@ -42,10 +55,32 @@ if (selectAll.length) {
   show();
 }
 
+// Dropping files anywhere on a page with a drop box puts them in its file
+// input. Without this, a drop that misses the box opens the PDF and leaves.
+const drop = document.querySelector(".drop");
+if (drop) {
+  const input = drop.querySelector("input[type=file]");
+  const files = (e) => e.dataTransfer.types.includes("Files");
+  let leaving;
+  addEventListener("dragover", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drop.classList.add("over");
+    // dragover repeats while files are over the page, and stops when they go.
+    clearTimeout(leaving);
+    leaving = setTimeout(() => drop.classList.remove("over"), 200);
+  });
+  addEventListener("drop", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drop.classList.remove("over");
+    input.files = e.dataTransfer.files;
+  });
+}
+
 const job = document.getElementById("job");
 if (job && job.dataset.running === "true") {
   const bar = document.getElementById("bar");
-  const size = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " kB";
   const poll = async () => {
     try {
       const s = await (await fetch("/status.json", { cache: "no-store" })).json();
