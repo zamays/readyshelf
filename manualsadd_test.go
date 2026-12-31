@@ -28,6 +28,7 @@ func TestManualName(t *testing.T) {
 	for in, want := range map[string]string{
 		"Furnace.PDF": "Furnace", "../../etc/passwd": "etc passwd", `a\b:c?.pdf`: "a b c",
 		".hidden": "hidden", "": "Manual", "...": "Manual", "con.pdf": "Manual con",
+		"COM9": "Manual COM9", "lpt4.txt.pdf": "Manual lpt4.txt", "LPT9": "Manual LPT9", "COM10": "COM10",
 		"x\u202e\nfdp": "xfdp", strings.Repeat("é", 200): strings.Repeat("é", 75),
 	} {
 		if got := manualName(in); got != want {

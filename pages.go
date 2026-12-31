@@ -106,17 +106,8 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	manuals, _ := s.a.manuals("")
 	d.CanSearch = len(d.Items)+len(manuals) > 0
 	if books != nil {
-		updates, _ := findUpdates(l, books)
-		for _, u := range updates {
-			if _, ok := s.a.folder(l, u.Old.Folder); !ok {
-				continue // nothing can be done until its drive is connected
-			}
-			s.mu.Lock()
-			later := s.dismissed[u.New.Key()+" "+u.New.Version]
-			s.mu.Unlock()
-			if !u.Skipped && !later {
-				d.Updates = append(d.Updates, updateNotice{u.New.Key(), s.bookLabel(u.New), u.New.Version, humanSize(u.New.Size)})
-			}
+		for _, u := range s.visibleUpdates(l, books) {
+			d.Updates = append(d.Updates, updateNotice{u.New.Key(), s.bookLabel(u.New), u.New.Version, humanSize(u.New.Size)})
 		}
 	}
 	if manages {

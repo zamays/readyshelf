@@ -147,8 +147,9 @@ password is needed. They change ReadyShelf's own pages, not the articles, maps
 and pages to print. To make those larger, use your browser's zoom.
 
 ## Keeping it up to date
-ReadyShelf checks for newer versions when it starts, and lists them under
-**Updates and unfinished downloads** on the home page. You choose:
+ReadyShelf checks for newer versions when it starts and about once a day while
+it runs, and lists them under **Updates and unfinished downloads** on the home
+page. You choose:
 **Update**, **Not now**, or **Skip this version**. An update downloads the whole
 item again. The old copy stays until the new one is verified.
 
@@ -159,7 +160,7 @@ download if there is. It does not install it: see
 Under **Updates**, **Settings** lets you:
 
 - **Check for updates automatically** (on to begin with). Turn it off to stop
-  ReadyShelf contacting GitHub and Kiwix when it opens. **Check now** still
+  ReadyShelf contacting GitHub and Kiwix by itself. **Check now** still
   works, and **Add** still needs Kiwix's list of downloads.
 - **Tell me about pre-release versions** (off to begin with). These are early
   test versions that may have bugs; leave it off on a computer you rely on.
