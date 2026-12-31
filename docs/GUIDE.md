@@ -120,8 +120,19 @@ hunting and fishing rules for your area, and a printed field guide, while you
 can.
 
 ## Reading and searching
-Choose an item on the home page. To search, type a word, pick where to look,
-and press **Search**. Maps have their own search box.
+Choose an item on the home page, or type one or more words under **Search
+everything** and press **Search**. This works without the internet, on any
+device that can open ReadyShelf.
+
+- Results are grouped by download, with a few from each. Press **More from this
+  download** for the rest, or narrow the search by topic, download or language.
+- A page must have every word you type. If nothing is found, try fewer words.
+- The search looks inside most downloads. For some it can check only page
+  titles, and for PDF guides and your own manuals only the names. **What was
+  searched** at the end of the results says which.
+- If a large download answers too slowly, the other results are still shown,
+  with a link to search that one by itself.
+- Maps have their own search box: open the map to find a place.
 
 ## Making it easier to read
 Open **Settings**. Under **Display** you can choose:
@@ -136,7 +147,8 @@ password is needed. They change ReadyShelf's own pages, not the articles, maps
 and pages to print. To make those larger, use your browser's zoom.
 
 ## Keeping it up to date
-ReadyShelf checks for newer versions when it starts, and only offers them:
+ReadyShelf checks for newer versions when it starts, and lists them under
+**Updates and unfinished downloads** on the home page. You choose:
 **Update**, **Not now**, or **Skip this version**. An update downloads the whole
 item again. The old copy stays until the new one is verified.
 
@@ -178,6 +190,7 @@ only on a network you trust.
 | "Not connected" | Connect the drive and reload the page. If you moved the folder, press **Find it**. |
 | "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
 | Display choices are not kept | Allow cookies for ReadyShelf's address in your browser. Private windows forget them when closed. |
+| "Your downloads could not be searched" | The library restarts for a few seconds after something is added or removed. Wait, then search again. |
 | Forgot the password | Run `readyshelf password` again on that computer. |
 
 ## What ReadyShelf is not

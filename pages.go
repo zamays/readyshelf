@@ -28,8 +28,8 @@ type updateNotice struct{ Key, Label, Version, Size string }
 type homeData struct {
 	Items                []shelfItem
 	Updates              []updateNotice
-	Pending              []string
-	Searchable           []shelfItem
+	Pending              []option // unfinished downloads
+	CanSearch            bool
 	Job                  jobStatus
 	Offline, PDF         bool
 	Warning, ReaderError string
@@ -38,6 +38,50 @@ type homeData struct {
 	Elsewhere            bool // some items are in other folders
 	CanQuit, AddFolder   bool
 	Release              *releaseLink // a newer ReadyShelf
+	News                 string       // says what waits further down the page
+}
+
+func news(d homeData) string {
+	var parts []string
+	updates := len(d.Updates)
+	if d.Release != nil {
+		updates++
+	}
+	if updates == 1 {
+		parts = append(parts, "1 update available")
+	} else if updates > 1 {
+		parts = append(parts, fmt.Sprintf("%d updates available", updates))
+	}
+	if n := len(d.Pending); n == 1 {
+		parts = append(parts, "1 unfinished download")
+	} else if n > 1 {
+		parts = append(parts, fmt.Sprintf("%d unfinished downloads", n))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// shelf describes each download, in the order of the library.
+func (s *web) shelf(r *http.Request, l *Library, manages bool) []shelfItem {
+	content := s.address(r, s.contentPort)
+	var out []shelfItem
+	for _, b := range l.Books {
+		name, connected := s.a.locate(l, b)
+		_, err := os.Stat(name)
+		item := shelfItem{Key: b.Key(), Label: s.installedLabel(b), Size: humanSize(b.Size), Version: b.Version,
+			Link: content + "/viewer#" + b.Key(), Missing: connected && err != nil, Away: !connected,
+			Searchable: connected && err == nil && !strings.HasPrefix(b.Name, mapPrefix) && !isPDF(b.File)}
+		if isPDF(b.File) {
+			item.Link = content + guidePath + b.Key() + ".pdf"
+		}
+		if manages && b.Folder != "" {
+			item.Folder = l.Folders[b.Folder]
+			if item.Away && local(r) {
+				item.Find = b.Folder
+			}
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 func (s *web) home(w http.ResponseWriter, r *http.Request) {
@@ -56,32 +100,11 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	_, err = os.Stat(s.a.path(checklistFile))
 	d.PDF = err == nil
-	content := s.address(r, s.contentPort)
 	_, manages := s.guard.manager(r)
-	for _, b := range l.Books {
-		name, connected := s.a.locate(l, b)
-		_, err := os.Stat(name)
-		item := shelfItem{Key: b.Key(), Label: s.installedLabel(b), Size: humanSize(b.Size), Version: b.Version,
-			Link: content + "/viewer#" + b.Key(), Missing: connected && err != nil, Away: !connected,
-			Searchable: connected && err == nil && !strings.HasPrefix(b.Name, mapPrefix) && !isPDF(b.File)}
-		if isPDF(b.File) {
-			item.Link = content + guidePath + b.Key() + ".pdf"
-		}
-		if manages && b.Folder != "" {
-			item.Folder, d.Elsewhere = l.Folders[b.Folder], true
-			if item.Away && local(r) {
-				item.Find = b.Folder
-			}
-		}
-		d.Items = append(d.Items, item)
-		if item.Searchable {
-			d.Searchable = append(d.Searchable, item)
-		}
-	}
-	// Wikipedia first: it is what most searches are for.
-	sort.SliceStable(d.Searchable, func(i, j int) bool {
-		return strings.HasPrefix(d.Searchable[i].Key, "wikipedia_") && !strings.HasPrefix(d.Searchable[j].Key, "wikipedia_")
-	})
+	d.Items = s.shelf(r, l, manages)
+	d.Elsewhere = slices.ContainsFunc(d.Items, func(i shelfItem) bool { return i.Folder != "" })
+	manuals, _ := s.a.manuals("")
+	d.CanSearch = len(d.Items)+len(manuals) > 0
 	if books != nil {
 		updates, _ := findUpdates(l, books)
 		for _, u := range updates {
@@ -96,10 +119,12 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if !d.Job.Running {
-		d.Pending = l.Pending
-	}
 	if manages {
+		if !d.Job.Running {
+			for _, key := range l.Pending {
+				d.Pending = append(d.Pending, option{Value: key, Label: s.keyLabel(key)})
+			}
+		}
 		if done := s.lookForRelease(); done != nil {
 			select {
 			case <-done:
@@ -115,6 +140,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			d.Addresses = lanAddresses(s.port)
 		}
 	}
+	d.News = news(d)
 	s.render(w, r, 200, "home", "Your library", d)
 }
 

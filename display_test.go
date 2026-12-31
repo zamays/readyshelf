@@ -156,6 +156,9 @@ func TestDisplayIsSavedOnEachDevice(t *testing.T) {
 	}
 
 	c := save(url.Values{"colors": {"contrast-dark"}, "text": {"larger"}, "spacing": {"wider"}, "font": {"readable"}})
+	if c.Secure {
+		t.Error("browsers on other devices drop a Secure cookie, as ReadyShelf has no HTTPS")
+	}
 	if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.MaxAge <= 0 || c.Path != "/" {
 		t.Errorf("cookie %+v", c)
 	}
@@ -256,7 +259,7 @@ func TestButtonsNameTheirItem(t *testing.T) {
 		}
 	}
 	for _, action := range []string{"Continue", "Forget it"} {
-		if !regexp.MustCompile(`>` + action + `<span class="hidden">[^<]*maps_en_canada`).MatchString(home) {
+		if !regexp.MustCompile(`>` + action + `<span class="hidden">[^<]*Map: canada`).MatchString(home) {
 			t.Errorf("%q does not say which download", action)
 		}
 	}

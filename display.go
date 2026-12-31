@@ -72,8 +72,10 @@ func (d display) save(w http.ResponseWriter) {
 	for name, v := range d {
 		q.Set(name, v)
 	}
+	// Not Secure on purpose: other devices open ReadyShelf over plain HTTP, and
+	// browsers there would drop the cookie. It holds nothing private.
 	http.SetCookie(w, &http.Cookie{Name: displayCookie, Value: q.Encode(), Path: "/", HttpOnly: true,
-		Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: displayLife})
+		SameSite: http.SameSiteLaxMode, MaxAge: displayLife})
 }
 
 // saveDisplay needs no password or token, because it changes nothing but the
