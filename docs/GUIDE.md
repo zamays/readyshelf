@@ -164,6 +164,7 @@ only on a network you trust.
 | A drive refuses large files | It is formatted as FAT32. Use exFAT, NTFS or ext4. Reformatting erases it. |
 | A drive will not eject | Press **Close ReadyShelf**, then eject it. |
 | "Not connected" | Connect the drive and reload the page. If you moved the folder, press **Find it**. |
+| "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
 | Forgot the password | Run `readyshelf password` again on that computer. |
 
 ## What ReadyShelf is not
