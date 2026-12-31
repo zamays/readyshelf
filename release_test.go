@@ -170,6 +170,26 @@ func TestAutomaticChecksCanBeTurnedOff(t *testing.T) {
 	}
 }
 
+func TestCheckNowKeepsTicksAndTurningChecksOffHidesTheNotice(t *testing.T) {
+	_, a, _ := newFake(t, version1())
+	catalogClient := a.client
+	newGitHub(t, a, full("v0.5.0"))
+	a.client = catalogClient
+	s := newWeb(a, 8090, 8091, false)
+	if !strings.Contains(s.page(t, "/"), "is available") {
+		t.Fatal("no notice to begin with")
+	}
+	s.submit(t, "/settings", url.Values{}) // automatic checks unticked
+	if strings.Contains(s.page(t, "/"), "is available") {
+		t.Error("notice left after turning checks off")
+	}
+	send(s.handler(), "POST", here, "localhost:8090", "/check-now", "http://localhost:8090",
+		url.Values{"token": {s.guard.localToken}, "auto": {"1"}, "prereleases": {"1"}})
+	if got := a.loadSettings(); got != (settings{Prereleases: true}) {
+		t.Errorf("check now lost the ticks: %+v", got)
+	}
+}
+
 func TestSkippedUpdatesCanBeShownAgain(t *testing.T) {
 	f, a, _ := newFake(t, version1())
 	must(t, a.installNames(ctx, []string{"en"}, ""))

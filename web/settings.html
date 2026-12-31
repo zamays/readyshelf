@@ -22,11 +22,7 @@
   <label class="choice"><input type="checkbox" name="prereleases" value="1" {{if .Prereleases}}checked{{end}} aria-describedby="prerelease-warning">
     <span>Tell me about pre-release versions</span></label>
   <p class="notice warn" id="prerelease-warning">Pre-releases are early versions for testing. They may have bugs or stop working, including when you are offline and need them. Leave this off on a computer you rely on in an emergency.</p>
-  <div class="actions"><button>Save</button></div>
-</form>
-<form method="post" action="/check-now" class="actions">
-  <input type="hidden" name="token" value="{{$v.Token}}">
-  <button class="quiet">Check now</button>
+  <div class="actions"><button>Save</button> <button class="quiet" formaction="/check-now">Check now</button></div>
 </form>
 
 {{if .Skipped}}

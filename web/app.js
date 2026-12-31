@@ -25,7 +25,9 @@ if (selectAll.length) {
   const boxes = (all) => [...document.querySelector(all.dataset.all).querySelectorAll("input[name]:not(:disabled)")];
   const show = () => {
     for (const all of selectAll) {
-      const list = boxes(all);
+      // The checklist box starts ticked and is not a download, so it does not
+      // make "Select everything" look partly ticked.
+      const list = boxes(all).filter((box) => box.name === "item");
       const ticked = list.filter((box) => box.checked).length;
       all.disabled = list.length === 0;
       all.checked = ticked > 0 && ticked === list.length;

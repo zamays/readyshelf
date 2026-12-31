@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -321,13 +322,31 @@ func TestSecondStartIsDetected(t *testing.T) {
 		n, _ := strconv.Atoi(p)
 		return n
 	}
-	if a.alreadyRunning(ctx, port()) {
+	if running, _ := a.alreadyRunning(ctx, port()); running {
 		t.Error("another program taken for ReadyShelf")
 	}
 	s := newWeb(a, port(), port()+1, false)
 	server.Config.Handler = s.handler()
-	if !a.alreadyRunning(ctx, port()) {
-		t.Error("ReadyShelf not detected")
+	a.version = "0.4.0"
+	if running, theirs := a.alreadyRunning(ctx, port()); !running || theirs != "0.4.0" {
+		t.Error("ReadyShelf not detected:", running, theirs)
+	}
+}
+
+// A newer ReadyShelf must not pass off an older one, still running, as itself.
+func TestOlderCopyStillRunningIsReported(t *testing.T) {
+	_, a, _ := newFake(t)
+	old := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, pingReply) // no version header, like 0.3.0
+	}))
+	defer old.Close()
+	_, p := hostOnly(strings.TrimPrefix(old.URL, "http://"))
+	port, _ := strconv.Atoi(p)
+	t.Setenv("READYSHELF_KIWIX_SERVE", "no-reader-needed")
+	a.version = "0.4.0"
+	err := a.open(ctx, port, false, false)
+	if err == nil || !strings.Contains(err.Error(), "older copy") {
+		t.Error("not reported:", err)
 	}
 }
 

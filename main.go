@@ -288,11 +288,15 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	}
 
 	// A second double-click should show ReadyShelf, not an error.
-	if url := fmt.Sprintf("http://localhost:%d/", port); a.alreadyRunning(ctx, port) {
-		fmt.Fprintf(a.out, "ReadyShelf is already open at %s\n", url)
+	if running, theirs := a.alreadyRunning(ctx, port); running {
+		url := fmt.Sprintf("http://localhost:%d/", port)
 		if browser {
-			openBrowser(url)
+			openBrowser(url) // also where its Close button is
 		}
+		if theirs != a.version {
+			return otherCopy(theirs)
+		}
+		fmt.Fprintf(a.out, "ReadyShelf is already open at %s\n", url)
 		return nil
 	}
 

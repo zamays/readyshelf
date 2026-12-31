@@ -293,6 +293,7 @@ func (s *web) handler() http.Handler {
 	}
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(versionHeader, s.a.version)
 		io.WriteString(w, pingReply)
 	})
 	mux.HandleFunc("GET /search", s.search)
