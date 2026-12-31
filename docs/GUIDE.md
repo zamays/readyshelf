@@ -128,6 +128,21 @@ ReadyShelf checks for newer versions when it starts, and only offers them:
 **Update**, **Not now**, or **Skip this version**. An update downloads the whole
 item again. The old copy stays until the new one is verified.
 
+It also asks GitHub whether there is a newer ReadyShelf, and links to the
+download if there is. It does not install it: see
+[Upgrading](INSTALL.md#upgrading).
+
+**Settings** lets you:
+
+- **Check for updates automatically** (on to begin with). Turn it off to stop
+  ReadyShelf contacting GitHub and Kiwix when it opens. **Check now** still
+  works, and **Add** still needs Kiwix's list of downloads.
+- **Tell me about pre-release versions** (off to begin with). These are early
+  test versions that may have bugs; leave it off on a computer you rely on.
+  Until ReadyShelf has its first full release, you are told about pre-releases
+  either way.
+- **Show skipped updates again**, if you chose **Skip this version**.
+
 Check about twice a year, and print a new plan when your details change.
 
 ## Removing and repairing

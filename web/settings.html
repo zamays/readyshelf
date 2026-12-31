@@ -1,0 +1,41 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+{{if .Saved}}<p class="notice" role="status">Saved.</p>{{end}}
+{{if .Checked}}
+<div class="notice" role="status">
+  {{if .TestBuild}}<p>This is a test build, so it does not check for a newer ReadyShelf.</p>
+  {{else if .ReleaseError}}<p>Could not check for a newer ReadyShelf.</p>
+  {{else if .Release}}<p><strong>ReadyShelf {{.Release.Name}}</strong> is available. <a href="{{.Release.Link}}">Download it</a></p>
+  {{else}}<p>ReadyShelf is up to date.</p>{{end}}
+  {{if .CatalogError}}<p>Could not check your downloads.</p>
+  {{else if .Updates}}<p><a href="/">See the newer versions of your downloads</a> ({{.Updates}}).</p>
+  {{else}}<p>No newer versions of your downloads.</p>{{end}}
+</div>
+{{end}}
+
+<h2>Updates</h2>
+<form method="post" action="/settings">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <label class="choice"><input type="checkbox" name="auto" value="1" {{if .AutoCheck}}checked{{end}}>
+    <span>Check for updates automatically
+      <span class="small block">Asks GitHub about ReadyShelf, and Kiwix about your downloads. Nothing is installed without your yes.</span></span></label>
+  <label class="choice"><input type="checkbox" name="prereleases" value="1" {{if .Prereleases}}checked{{end}} aria-describedby="prerelease-warning">
+    <span>Tell me about pre-release versions</span></label>
+  <p class="notice warn" id="prerelease-warning">Pre-releases are early versions for testing. They may have bugs or stop working, including when you are offline and need them. Leave this off on a computer you rely on in an emergency.</p>
+  <div class="actions"><button>Save</button></div>
+</form>
+<form method="post" action="/check-now" class="actions">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <button class="quiet">Check now</button>
+</form>
+
+{{if .Skipped}}
+<h2>Skipped updates</h2>
+<ul>{{range .Skipped}}<li>{{.}}</li>{{end}}</ul>
+<form method="post" action="/unskip" class="actions">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <button class="quiet">Show skipped updates again</button>
+</form>
+{{end}}
+{{end}}
+{{end}}

@@ -22,7 +22,8 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Add, update, check and remove items from the browser, on a computer or a phone
 - Saves downloads where you choose, such as an external drive, and remembers
   where they are
-- Checks for newer versions when it starts, and **never updates without asking**
+- Checks for newer versions of your downloads and of itself when it starts, and
+  **never updates without asking** (you can turn the checks off in **Settings**)
 - Resumes interrupted downloads and verifies every file before using it
 - Creates a blank household plan to print and fill in
 - Summarises what to do before, during and after a disruption, based on Canada's

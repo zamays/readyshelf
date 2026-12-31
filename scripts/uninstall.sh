@@ -200,7 +200,8 @@ if [ "$data" = yes ]; then
 		if [ -z "$(find "$folder" -maxdepth 1 \( -name '*.zim' -o -name 'guide-*.pdf' \) 2>/dev/null)" ] || [ -n "$dry" ]; then
 			run rm -f "$folder/readyshelf-folder.json" "$folder/readyshelf-folder.json.tmp"
 		fi
-		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock"
+		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock" \
+			"$dir/settings.json" "$dir/settings.json.tmp"
 		[ -n "$dry" ] || [ "$folder" != "$dir" ] || remove_if_empty "$dir/manuals"
 		[ -n "$dry" ] || remove_if_empty "$folder"
 	done

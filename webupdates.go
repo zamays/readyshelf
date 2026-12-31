@@ -1,0 +1,180 @@
+package main
+
+// The Settings page, and keeping the web pages informed of newer releases.
+
+import (
+	"context"
+	"net/http"
+	"time"
+)
+
+const (
+	releaseLife  = 24 * time.Hour // between checks by a ReadyShelf left running
+	releaseRetry = time.Hour      // after a check that failed
+	releaseWait  = 1500 * time.Millisecond
+)
+
+type releaseState struct {
+	newer    *release
+	next     time.Time     // when to look again
+	checking chan struct{} // closed when the check under way ends
+	asked    int           // counts changes of preference, to drop stale answers
+}
+
+// lookForRelease asks GitHub in the background if it is time to, and returns a
+// channel closed when the answer is in. It returns nil if there is nothing to
+// wait for.
+func (s *web) lookForRelease() <-chan struct{} {
+	prefs := s.a.loadSettings()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if prefs.NoAutoCheck || !s.a.checksReleases() || s.ctx.Err() != nil {
+		return nil
+	}
+	if s.release.checking != nil {
+		return s.release.checking
+	}
+	if time.Now().Before(s.release.next) {
+		return nil
+	}
+	done, asked := make(chan struct{}), s.release.asked
+	s.release.checking = done
+	go func() {
+		defer close(done)
+		s.checkRelease(s.ctx, prefs.Prereleases, asked)
+	}()
+	return done
+}
+
+func (s *web) checkRelease(ctx context.Context, prereleases bool, asked int) error {
+	r, err := s.a.newerRelease(ctx, prereleases)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if asked != s.release.asked {
+		return err
+	}
+	s.release.checking = nil
+	if err != nil { // keep what is already known
+		s.release.next = time.Now().Add(releaseRetry)
+		return err
+	}
+	s.release.newer, s.release.next = r, time.Now().Add(releaseLife)
+	return nil
+}
+
+// forgetRelease drops what was learned, for when the preference changes.
+func (s *web) forgetRelease() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.release = releaseState{asked: s.release.asked + 1}
+}
+
+type releaseLink struct{ Name, Link string }
+
+// knownRelease is the newer release found so far, or nil.
+func (s *web) knownRelease() *releaseLink {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.release.newer == nil {
+		return nil
+	}
+	name, link := releaseNotice(s.release.newer)
+	return &releaseLink{name, link}
+}
+
+type settingsData struct {
+	AutoCheck, Prereleases bool
+	Skipped                []string // names of downloads with a skipped update
+	Saved                  bool
+
+	Checked      bool // this is the answer to "Check now"
+	TestBuild    bool
+	Release      *releaseLink
+	ReleaseError bool
+	CatalogError bool
+	Updates      int // downloads with a newer version
+}
+
+func (s *web) settingsData() (settingsData, error) {
+	prefs := s.a.loadSettings()
+	d := settingsData{AutoCheck: !prefs.NoAutoCheck, Prereleases: prefs.Prereleases, TestBuild: !s.a.checksReleases()}
+	l, err := s.a.LoadLibrary()
+	if err != nil {
+		return d, err
+	}
+	for _, b := range l.Books {
+		if b.Skipped != "" && b.Skipped > b.Version {
+			d.Skipped = append(d.Skipped, s.installedLabel(b))
+		}
+	}
+	return d, nil
+}
+
+func (s *web) settingsPage(w http.ResponseWriter, r *http.Request, d settingsData, err error) {
+	if err != nil {
+		s.message(w, r, 500, "Problem", err.Error())
+		return
+	}
+	s.render(w, r, 200, "settings", "Settings", d)
+}
+
+func (s *web) settingsRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /settings", s.managed(func(w http.ResponseWriter, r *http.Request) {
+		d, err := s.settingsData()
+		d.Saved = r.URL.Query().Has("saved")
+		s.settingsPage(w, r, d, err)
+	}))
+	s.change(mux, "/settings", func(w http.ResponseWriter, r *http.Request) {
+		old := s.a.loadSettings()
+		prefs := settings{NoAutoCheck: r.PostFormValue("auto") == "", Prereleases: r.PostFormValue("prereleases") != ""}
+		if err := s.a.saveSettings(prefs); err != nil {
+			s.message(w, r, 500, "Problem", err.Error())
+			return
+		}
+		if prefs.Prereleases != old.Prereleases {
+			s.forgetRelease()
+		}
+		s.lookForRelease()
+		http.Redirect(w, r, "/settings?saved=1", http.StatusSeeOther)
+	})
+	s.change(mux, "/unskip", func(w http.ResponseWriter, r *http.Request) {
+		err := s.a.changeLibrary(func(l *Library) {
+			for i := range l.Books {
+				l.Books[i].Skipped = ""
+			}
+		})
+		if err != nil {
+			s.message(w, r, 500, "Problem", err.Error())
+			return
+		}
+		http.Redirect(w, r, "/settings?saved=1", http.StatusSeeOther)
+	})
+	s.change(mux, "/check-now", s.checkNow)
+}
+
+// checkNow looks for everything at once, whatever the automatic setting says.
+func (s *web) checkNow(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.release.asked++ // this answer replaces any check under way
+	s.release.checking = nil
+	asked := s.release.asked
+	s.fetched = time.Time{} // and do not reuse an older list of downloads
+	s.mu.Unlock()
+	releaseErr := s.checkRelease(r.Context(), s.a.loadSettings().Prereleases, asked)
+	books, catalogErr := s.catalog(r.Context(), true)
+
+	d, err := s.settingsData()
+	d.Checked, d.ReleaseError, d.CatalogError = true, releaseErr != nil, catalogErr != nil
+	if releaseErr == nil {
+		d.Release = s.knownRelease()
+	}
+	if l, lerr := s.a.LoadLibrary(); lerr == nil && catalogErr == nil {
+		updates, _ := findUpdates(l, books)
+		for _, u := range updates {
+			if !u.Skipped {
+				d.Updates++
+			}
+		}
+	}
+	s.settingsPage(w, r, d, err)
+}

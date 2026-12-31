@@ -47,6 +47,16 @@ To start it with the Pi and share the library on your home network:
 See [readyshelf.service](../packaging/readyshelf.service) for using an external
 drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
 
+## Upgrading
+1. **Close ReadyShelf first**, with **Close ReadyShelf** on its home page. If the
+   old one is still running, opening the new one only shows the old one again.
+2. Download the new version and install it the same way as the first time. On a
+   Mac, choose **Replace** when asked.
+3. Open it. The version is shown at the top of the page.
+
+Your downloads and settings are kept. If you started it with the Pi, run
+`sudo systemctl restart readyshelf@$USER` after installing.
+
 ## Closing and removing
 Press **Close ReadyShelf** at the bottom of its home page. Removing the program
 does not remove your downloads.

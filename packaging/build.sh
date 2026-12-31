@@ -5,10 +5,13 @@
 #   packaging/build.sh windows    setup program (needs NSIS; run on Windows)
 #   packaging/build.sh macos      disk image for this Mac's chip (run on a Mac)
 #
-# VERSION sets the version number.
+# VERSION sets the version number. Without it the build is a test build, which
+# calls itself "dev" and does not look for newer releases.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=${VERSION:-1.0.0}
+VERSION=${VERSION:-0.0.0}
+shown=$VERSION # package formats need a number, but the program need not
+[ "$VERSION" != 0.0.0 ] || shown=dev
 READER=4.0.0
 cache=${READER_CACHE:-dist/cache}
 work=dist/work
@@ -54,7 +57,7 @@ licences() {
 
 # program GOOS GOARCH OUTPUT
 program() {
-	CGO_ENABLED=0 GOOS=$1 GOARCH=$2 GOARM=6 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$3" .
+	CGO_ENABLED=0 GOOS=$1 GOARCH=$2 GOARM=6 go build -trimpath -ldflags "-s -w -X main.version=$shown" -o "$3" .
 }
 
 case ${1:-} in

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 type shelfItem struct {
@@ -36,6 +37,7 @@ type homeData struct {
 	Dir                  string
 	Elsewhere            bool // some items are in other folders
 	CanQuit, AddFolder   bool
+	Release              *releaseLink // a newer ReadyShelf
 }
 
 func (s *web) home(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +97,14 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 		d.Pending = l.Pending
 	}
 	if manages {
+		if done := s.lookForRelease(); done != nil {
+			select {
+			case <-done:
+			case <-time.After(releaseWait): // the next page will have it
+			case <-r.Context().Done():
+			}
+		}
+		d.Release = s.knownRelease()
 		d.Dir = s.a.dir
 		d.CanQuit = s.quit != nil && local(r)
 		d.AddFolder = local(r)
