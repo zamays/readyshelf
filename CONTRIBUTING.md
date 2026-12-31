@@ -17,4 +17,8 @@ especially. Say which country it is for, and whether it is unofficial. Then run
 1. Run the **Live test** and **Resources** workflows.
 2. Push a tag such as `v1.0.0`. The **Installers** workflow builds everything
    and prepares a draft release.
-3. Check that the draft includes the reader's source file, then publish it.
+3. Check that the draft includes the reader's source file.
+4. For a test version, tick **Set as a pre-release**. ReadyShelf offers full
+   releases to everyone, and pre-releases only to people who opted in (or to
+   everyone while there is no full release yet).
+5. Publish it. Never move the tag of a published release: release a new version.

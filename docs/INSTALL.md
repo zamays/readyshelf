@@ -52,6 +52,11 @@ drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
    old one is still running, the new one cannot open and tells you to close it.
 2. Download the new version and install it the same way as the first time. On a
    Mac, choose **Replace** when asked.
+
+   Windows and macOS warn you again for each new version, because the installers
+   are not signed. On a Mac, open it, then go to **System Settings → Privacy &
+   Security** and choose **Open Anyway**. On Windows, choose **More info**, then
+   **Run anyway**.
 3. Open it. The version is shown at the top of the page.
 
 Your downloads and settings are kept. If you started it with the Pi, run
