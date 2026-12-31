@@ -7,7 +7,7 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-    paths: ['**.go', 'web/**', 'plan.html', 'go.mod', 'packaging/**', '.github/workflows/package.yml']
+    paths: ['**.go', 'web/**', 'releasekeys.txt', 'go.mod', 'packaging/**', '.github/workflows/package.yml']
 permissions:
   contents: read
 env:
