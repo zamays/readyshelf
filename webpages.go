@@ -414,7 +414,11 @@ func (s *web) review(w http.ResponseWriter, r *http.Request) {
 	}
 	found := chosen(books, keys)
 	d := s.offer(l, found, "", local(r))
-	d.Checklist, d.Missing = checklist, len(keys)-len(found)
+	asked := map[string]bool{} // an item can be sent more than once
+	for _, k := range keys {
+		asked[k] = true
+	}
+	d.Checklist, d.Missing = checklist, len(asked)-len(found)
 	s.render(w, r, 200, "review", "Check before downloading", d)
 }
 

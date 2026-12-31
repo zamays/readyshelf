@@ -61,6 +61,22 @@ func TestNothingChosenLeadsBack(t *testing.T) {
 	}
 }
 
+func TestRepeatedChoiceIsNotMissing(t *testing.T) {
+	_, a, _ := newFake(t, version1())
+	s := newWeb(a, 8090, 8091, false)
+	const warning, item = "Kiwix no longer offers", "item=wikipedia_en_all_nopic"
+	page := s.page(t, "/review?"+item+"&"+item)
+	if strings.Contains(page, warning) {
+		t.Error("an item chosen twice is reported as no longer offered")
+	}
+	if n := strings.Count(page, `name="item" value="wikipedia_en_all_nopic"`); n != 1 {
+		t.Errorf("the item is listed %d times", n)
+	}
+	if !strings.Contains(s.page(t, "/review?"+item+"&"+item+"&item=gone"), warning) {
+		t.Error("no warning about an item that is really gone")
+	}
+}
+
 func TestPrintedPagesLeadBack(t *testing.T) {
 	_, a, _ := newFake(t, version1())
 	s := newWeb(a, 8090, 8091, false)
