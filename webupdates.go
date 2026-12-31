@@ -55,7 +55,9 @@ func (s *web) checkRelease(ctx context.Context, prereleases bool, asked int) err
 	}
 	s.release.checking = nil
 	if err != nil { // keep what is already known
-		s.release.next = time.Now().Add(releaseRetry)
+		if ctx.Err() == nil { // not merely a caller who left
+			s.release.next = time.Now().Add(releaseRetry)
+		}
 		return err
 	}
 	s.release.newer, s.release.next = r, time.Now().Add(releaseLife)
@@ -133,6 +135,10 @@ func (s *web) settingsRoutes(mux *http.ServeMux) {
 		http.Redirect(w, r, "/settings?saved=1", http.StatusSeeOther)
 	})
 	s.change(mux, "/unskip", func(w http.ResponseWriter, r *http.Request) {
+		if s.jobs.snapshot().Running {
+			s.message(w, r, http.StatusConflict, "Busy", busyText)
+			return
+		}
 		err := s.a.changeLibrary(func(l *Library) {
 			for i := range l.Books {
 				l.Books[i].Skipped = ""
@@ -158,11 +164,15 @@ func (s *web) saveChoices(r *http.Request) error {
 	if prefs.Prereleases != old.Prereleases || prefs.NoAutoCheck && !old.NoAutoCheck {
 		s.forgetRelease()
 	}
+	if old.NoAutoCheck && !prefs.NoAutoCheck {
+		s.wakeKiwix()
+	}
 	return nil
 }
 
 // checkNow saves the ticks, so none is lost, then looks for everything at once,
-// whatever the automatic setting says.
+// whatever the automatic setting says. Being asked, it also brings back the
+// updates answered "not now".
 func (s *web) checkNow(w http.ResponseWriter, r *http.Request) {
 	if err := s.saveChoices(r); err != nil {
 		s.message(w, r, 500, "Problem", err.Error())
@@ -173,6 +183,7 @@ func (s *web) checkNow(w http.ResponseWriter, r *http.Request) {
 	s.release.checking = nil
 	asked := s.release.asked
 	s.fetched = time.Time{} // and do not reuse an older list of downloads
+	clear(s.dismissed)
 	s.mu.Unlock()
 	releaseErr := s.checkRelease(r.Context(), s.a.loadSettings().Prereleases, asked)
 	books, catalogErr := s.catalog(r.Context(), true)
@@ -183,12 +194,7 @@ func (s *web) checkNow(w http.ResponseWriter, r *http.Request) {
 		d.Release = s.knownRelease()
 	}
 	if l, lerr := s.a.LoadLibrary(); lerr == nil && catalogErr == nil {
-		updates, _ := findUpdates(l, books)
-		for _, u := range updates {
-			if !u.Skipped {
-				d.Updates++
-			}
-		}
+		d.Updates = len(s.visibleUpdates(l, books))
 	}
 	s.settingsPage(w, r, d, err)
 }

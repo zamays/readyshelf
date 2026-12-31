@@ -52,6 +52,7 @@ type web struct {
 	dismissed   map[string]bool // updates answered "not now"
 	readerError string
 	release     releaseState
+	kiwix       kiwixSchedule
 
 	fetch sync.Mutex // one catalog download at a time
 }
@@ -106,21 +107,7 @@ func (s *web) run(ctx context.Context, reader string, ready func(url string)) er
 	}()
 	ready(fmt.Sprintf("http://localhost:%d/", s.port))
 	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if s.a.loadSettings().NoAutoCheck {
-			return
-		}
-		books, err := s.catalog(ctx, false)
-		l, lerr := s.a.LoadLibrary()
-		switch {
-		case ctx.Err() != nil || lerr != nil || len(l.Books) == 0:
-		case err != nil:
-			fmt.Fprintln(s.a.out, offlineNote)
-		default:
-			s.a.reportUpdates(l, books)
-		}
-	}()
+	go func() { defer wg.Done(); s.watchKiwix(ctx) }()
 
 	select {
 	case <-ctx.Done():
@@ -176,7 +163,10 @@ func (s *web) catalog(ctx context.Context, needed bool) ([]Book, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err != nil {
-		s.offline = true
+		// A caller who leaves says nothing about the internet connection.
+		if ctx.Err() == nil {
+			s.offline, s.kiwix.failed = true, time.Now()
+		}
 		return books, err
 	}
 	s.books, s.languages, s.fetched, s.offline = fresh, names, time.Now(), false

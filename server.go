@@ -149,7 +149,7 @@ func (a *App) serve(ctx context.Context, reader string, port int, report func(er
 		var errOut bytes.Buffer
 		cmd.Stderr = &errOut
 		changed := make(chan struct{})
-		go func() { a.waitForChange(runCtx, current); close(changed) }()
+		go func(was string) { a.waitForChange(runCtx, was); close(changed) }(current)
 
 		note := leftOut(bad)
 		if failures == 0 {

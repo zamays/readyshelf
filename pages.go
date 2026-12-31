@@ -80,17 +80,8 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 		return strings.HasPrefix(d.Searchable[i].Key, "wikipedia_") && !strings.HasPrefix(d.Searchable[j].Key, "wikipedia_")
 	})
 	if books != nil {
-		updates, _ := findUpdates(l, books)
-		for _, u := range updates {
-			if _, ok := s.a.folder(l, u.Old.Folder); !ok {
-				continue // nothing can be done until its drive is connected
-			}
-			s.mu.Lock()
-			later := s.dismissed[u.New.Key()+" "+u.New.Version]
-			s.mu.Unlock()
-			if !u.Skipped && !later {
-				d.Updates = append(d.Updates, updateNotice{u.New.Key(), s.bookLabel(u.New), u.New.Version, humanSize(u.New.Size)})
-			}
+		for _, u := range s.visibleUpdates(l, books) {
+			d.Updates = append(d.Updates, updateNotice{u.New.Key(), s.bookLabel(u.New), u.New.Version, humanSize(u.New.Size)})
 		}
 	}
 	if !d.Job.Running {

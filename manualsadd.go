@@ -53,7 +53,9 @@ func manualName(s string) string {
 	// Windows keeps these names for devices.
 	stem, _, _ := strings.Cut(strings.ToUpper(s), ".")
 	switch strings.TrimSpace(stem) {
-	case "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "LPT1", "LPT2", "LPT3":
+	case "CON", "PRN", "AUX", "NUL",
+		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
 		s = "Manual " + s
 	}
 	if s == "" {
