@@ -73,7 +73,7 @@ func (d display) save(w http.ResponseWriter) {
 		q.Set(name, v)
 	}
 	http.SetCookie(w, &http.Cookie{Name: displayCookie, Value: q.Encode(), Path: "/", HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, MaxAge: displayLife})
+		Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: displayLife})
 }
 
 // saveDisplay needs no password or token, because it changes nothing but the
