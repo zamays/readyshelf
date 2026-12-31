@@ -31,6 +31,7 @@
 <h2>Inside your downloads</h2>
 {{if .Others}}<p class="small">Results from {{len .Groups}} downloads. <a href="#others">{{len .Others}} more also have results</a>.</p>{{end}}
 {{$one := .One}}
+{{if .Corrected}}<p class="notice">Your manuals and PDFs do not have <strong>{{.Query}}</strong>. Results from them are for <strong>{{.Corrected}}</strong>.</p>{{end}}
 {{range .Groups}}
 <section>
 <h3>{{.Label}}</h3>
@@ -41,7 +42,7 @@
   {{if .Excerpt}}<p>{{range .Excerpt}}{{if .Hit}}<b>{{.Text}}</b>{{else}}{{.Text}}{{end}}{{end}}</p>{{end}}</li>
 {{end}}
 </ul>
-{{if and (not $one) (gt .Total (len .Results))}}<p><a href="{{.More}}">More from this download<span class="hidden">, {{.Label}}</span>{{if not .TitlesOnly}} (about {{.Total}} pages){{end}}</a></p>{{end}}
+{{if and (not $one) (gt .Total (len .Results))}}<p><a href="{{.More}}">{{if .Manuals}}More from your manuals{{else}}More from this download<span class="hidden">, {{.Label}}</span>{{end}}{{if not .TitlesOnly}} (about {{.Total}} pages){{end}}</a></p>{{end}}
 </section>
 {{end}}
 {{if or .Prev .Next}}<nav class="actions" aria-label="More results">{{if .Prev}}<a class="button quiet" href="{{.Prev}}">Previous</a>{{end}}{{if .Next}} <a class="button quiet" href="{{.Next}}">Next</a>{{end}}</nav>{{end}}
@@ -60,13 +61,18 @@
 <h2>What was searched</h2>
 <ul>
   {{if .Full}}<li>Everything in {{.Full}} {{if eq .Full 1}}download{{else}}downloads{{end}}.</li>{{end}}
+  {{if .Manuals}}<li>The text of {{.Manuals}} of your manuals.</li>{{end}}
   {{if .TitlesOnly}}<li>Page titles only, not the text inside: {{join .TitlesOnly}}.</li>{{end}}
   {{if .NamesOnly}}<li>Names only, not the text inside: {{join .NamesOnly}}.</li>{{end}}
+  {{if .Preparing}}<li>Not ready yet, so results may be missing: {{join .Preparing}}. ReadyShelf is reading them in the background.</li>{{end}}
+  {{if .Partly}}<li>Only partly, because reading them was stopped in Settings: {{join .Partly}}.</li>{{end}}
+  {{if .Unreadable}}<li>Partly or not at all, because little or no text could be read in them: {{join .Unreadable}}. You can still open them.</li>{{end}}
+  {{if .Own}}<li>Manuals and PDFs can be searched in English only. Put words in quotation marks to find that exact phrase in them, such as "shut off valve".</li>{{end}}
   {{if .Absent}}<li>Not searched, because the drive is not connected or the file cannot be opened: {{join .Absent}}.</li>{{end}}
   <li>Maps have their own search box: open the map to find a place.</li>
 </ul>
 {{else}}
-<p>Type one or more words. The search looks in your downloads, the names of your manuals, and ReadyShelf's own pages.</p>
+<p>Type one or more words. The search looks in your downloads, your manuals, and ReadyShelf's own pages.</p>
 {{end}}
 {{end}}
 {{end}}

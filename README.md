@@ -19,8 +19,8 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Keeps your own PDF manuals, for your furnace, generator or car: drag and drop
   them in
 - Opens in your web browser, without the internet
-- Searches everything at once, inside most downloads, and says what it could
-  search only by title or name
+- Searches everything at once, inside your downloads, PDFs and manuals, and says
+  what it could search only by title or name (PDFs and manuals: English only)
 - Light, dark and high contrast colors, larger text and wider spacing, chosen on
   each device
 - Add, update, check and remove items from the browser, on a computer or a phone

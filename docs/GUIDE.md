@@ -94,6 +94,9 @@ To remove one, press **Delete** beside it and confirm. The file is erased, and
 ReadyShelf keeps no copy. Adding a manual never replaces one you have. Anyone
 who can open ReadyShelf can read them.
 
+The search looks inside your manuals, in English only: see
+[Manuals and PDFs](#manuals-and-pdfs).
+
 ## Keep everything in one place
 - **List what you own:** furnace, water heater, sump and well pumps, generator,
   stove, fridge, router, radios, car, power tools. Add a manual for each.
@@ -130,12 +133,41 @@ device that can open ReadyShelf.
 - Results are grouped by download, with a few from each. Press **More from this
   download** for the rest, or narrow the search by topic, download or language.
 - A page must have every word you type. If nothing is found, try fewer words.
-- The search looks inside most downloads. For some it can check only page
-  titles, and for PDF guides and your own manuals only the names. **What was
-  searched** at the end of the results says which.
+- The search looks inside most downloads, PDF guides and your own manuals. For
+  some downloads it can check only page titles. **What was searched** at the end
+  of the results says which.
 - If a large download answers too slowly, the other results are still shown,
   with a link to search that one by itself.
 - Maps have their own search box: open the map to find a place.
+
+### Manuals and PDFs
+Kiwix prepares most downloads for searching. For your manuals, PDF guides, PDF
+collections and a few other downloads, ReadyShelf reads the text itself. It does
+this in the background, on your computer, starting shortly after you add
+something. A manual takes seconds. A large download can take from minutes to
+some hours, longest on a Raspberry Pi. You can keep reading and searching, or
+close ReadyShelf: it carries on next time.
+
+**Only English is supported.** Manuals in other languages can still be opened and
+found by name, but searching inside them may miss words. Some, such as
+Japanese or Arabic, cannot be read at all.
+
+In these manuals and PDFs:
+
+- A result opens the PDF at the page, in most web browsers. Some, mainly on
+  phones, open it at the start: the result says which page to go to.
+- Other endings are found too: *filter* also finds *filters*.
+- For an exact phrase, put it in quotation marks: `"shut off valve"`.
+- If hardly anything is found, ReadyShelf looks for a word spelled almost the
+  same, and tells you what it searched for instead.
+- A scan is a picture of each page, with no text to search. ReadyShelf lists the
+  PDFs it could not read. You can still open them.
+- For collections of videos, only the titles are searched.
+
+**Settings**, under **Search inside manuals and PDFs**, shows what is being read and
+how much space it uses. There you can stop it, start it again, or read
+everything again if results are wrong. The text is kept in the `search-index`
+folder in your library folder. It is safe to delete: ReadyShelf makes it again.
 
 ## Making it easier to read
 Open **Settings**. Under **Display** you can choose:
@@ -195,6 +227,7 @@ only on a network you trust.
 | "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
 | Display choices are not kept | Allow cookies for ReadyShelf's address in your browser. Private windows forget them when closed. |
 | "Your downloads could not be searched" | The library restarts for a few seconds after something is added or removed. Wait, then search again. |
+| A manual is not found by its text | Open **Settings**: it may still be being read, or be a scan without text. |
 | Forgot the password | Run `readyshelf password` again on that computer. |
 
 ## What ReadyShelf is not

@@ -20,6 +20,7 @@ type searchReader struct {
 	entries map[string]string // languages and tags by file name without .zim
 	items   map[string]string // the <item> elements for a search
 	titles  map[string]string // the JSON for a title search
+	pages   map[string]string // what is at /content/, by path
 	hang    map[string]bool
 	asked   []string
 }
@@ -27,7 +28,7 @@ type searchReader struct {
 const rssItem = `<item><title>%s</title><link>%s</link><description>...%s......</description><wordCount>1,644</wordCount></item>`
 
 func newSearchReader(t *testing.T, s *web) *searchReader {
-	f := &searchReader{entries: map[string]string{}, items: map[string]string{}, titles: map[string]string{}, hang: map[string]bool{}}
+	f := &searchReader{entries: map[string]string{}, items: map[string]string{}, titles: map[string]string{}, pages: map[string]string{}, hang: map[string]bool{}}
 	done := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -41,6 +42,16 @@ func newSearchReader(t *testing.T, s *web) *searchReader {
 			case <-r.Context().Done():
 			case <-done:
 			}
+			return
+		}
+		if name, ok := strings.CutPrefix(r.URL.Path, "/content/"); ok {
+			f.mu.Lock()
+			page, ok := f.pages[name]
+			f.mu.Unlock()
+			if !ok {
+				http.NotFound(w, r)
+			}
+			fmt.Fprint(w, page)
 			return
 		}
 		switch r.URL.Path {
@@ -117,7 +128,7 @@ func TestSearchCoversEveryDownload(t *testing.T) {
 		"/manuals/Water%20pump.pdf", `href="/radio"`,
 		"Everything in 3 downloads", // Wikipedia, NHS and Ekopedia
 		"Page titles only, not the text inside: ", "; OWASP Top 10",
-		"Names only, not the text inside: My manuals",
+		"Water pump. ReadyShelf is reading them in the background",
 		`viewer#zimgit-water_en">Collecting`,
 	} {
 		if !strings.Contains(page, want) {

@@ -19,7 +19,11 @@ const (
 	manualsPath = "/manuals/"
 )
 
-type manual struct{ Name, Size, Link, File string }
+type manual struct {
+	Name, Size, Link, File string
+	Problem                string // with its text, for searching
+	stamp                  string
+}
 
 type manualsData struct {
 	Items  []manual
@@ -77,7 +81,8 @@ func (a *App) manuals(content string) ([]manual, error) {
 		if err != nil || !isManual(e.Name()) || !st.Mode().IsRegular() {
 			continue
 		}
-		out = append(out, manual{manualTitle(e.Name()), humanSize(st.Size()), content + manualsPath + url.PathEscape(e.Name()), e.Name()})
+		out = append(out, manual{Name: manualTitle(e.Name()), Size: humanSize(st.Size()), Link: content + manualsPath + url.PathEscape(e.Name()),
+			File: e.Name(), stamp: manualStamp(st)})
 	}
 	slices.SortFunc(out, func(x, y manual) int { return strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)) })
 	return out, nil
@@ -97,6 +102,11 @@ func (s *web) manualsPage(w http.ResponseWriter, r *http.Request) {
 	if d.Items, err = s.a.manuals(s.address(r, s.contentPort)); err != nil {
 		s.message(w, r, 500, "Problem", err.Error())
 		return
+	}
+	for i, m := range d.Items {
+		if src, ok := s.index.source(manualSource + m.File); ok && src.Stamp == m.stamp && len(src.Problems) > 0 {
+			d.Items[i].Problem = src.Problems[0]
+		}
 	}
 	s.render(w, r, 200, "manuals", "My manuals", d)
 }

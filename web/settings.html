@@ -39,6 +39,29 @@
   <div class="actions"><button>Save</button> <button class="quiet" formaction="/check-now">Check now</button></div>
 </form>
 
+{{with .Index}}
+<h2 id="search">Search inside manuals and PDFs</h2>
+<p>Most downloads can be searched as they are. For your manuals, PDFs and a few other downloads, ReadyShelf reads the text itself, in the background on this computer. Nothing is sent anywhere. <strong>Only English is supported.</strong></p>
+{{if .Problem}}<p class="notice warn"><strong>Warning:</strong> The text could not be saved: {{.Problem}}. ReadyShelf will try again.</p>{{end}}
+<ul>
+  <li>{{if .Stopped}}<strong>Stopped.</strong> What was read before can still be searched.
+    {{else if .Now}}<strong>Reading {{.Now}}{{if .Of}}: {{.Read}} of {{.Of}} done{{end}}.</strong>{{if .Waiting}} {{.Waiting}} more after it.{{end}} You can keep using ReadyShelf, or close it: it carries on next time. <a href="/settings#search">Show progress again</a>
+    {{else if .Starting}}<strong>Starting.</strong> <a href="/settings#search">Show progress again</a>
+    {{else}}<strong>Up to date.</strong>{{end}}</li>
+  <li>{{if .Ready}}Ready to search: {{.Ready}} {{if eq .Ready 1}}item{{else}}items{{end}}, {{.Pages}} pages, using {{.Size}} of space.{{else}}Nothing to search here yet.{{end}}</li>
+</ul>
+{{if .Problems}}
+<p>These cannot be searched well, but you can still open them:</p>
+<ul>{{range .Problems}}<li>{{.}}</li>{{end}}</ul>
+{{end}}
+<form method="post" class="actions">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  {{if .Stopped}}<button formaction="/index/start">Start reading again</button>{{else}}<button class="quiet" formaction="/index/stop">Stop reading</button>{{end}}
+  <button class="quiet" formaction="/index/rebuild" aria-describedby="rebuild-note">Read everything again</button>
+</form>
+<p class="small" id="rebuild-note">Use <strong>Read everything again</strong> if results are wrong. It does not change your manuals or downloads.</p>
+{{end}}
+
 {{if .Skipped}}
 <h2>Skipped updates</h2>
 <ul>{{range .Skipped}}<li>{{.}}</li>{{end}}</ul>

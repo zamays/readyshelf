@@ -91,6 +91,7 @@ type settingsData struct {
 
 	AutoCheck, Prereleases bool
 	Skipped                []string // names of downloads with a skipped update
+	Index                  indexState
 	Saved                  bool
 
 	Checked      bool // this is the answer to "Check now"
@@ -113,6 +114,7 @@ func (s *web) settingsData() (settingsData, error) {
 			d.Skipped = append(d.Skipped, s.installedLabel(b))
 		}
 	}
+	d.Index = s.indexState()
 	return d, nil
 }
 
@@ -163,12 +165,19 @@ func (s *web) settingsRoutes(mux *http.ServeMux) {
 		http.Redirect(w, r, "/settings?saved=1", http.StatusSeeOther)
 	})
 	s.change(mux, "/check-now", s.checkNow)
+	s.change(mux, "/index/stop", func(w http.ResponseWriter, r *http.Request) { s.chooseIndex(w, r, true) })
+	s.change(mux, "/index/start", func(w http.ResponseWriter, r *http.Request) { s.chooseIndex(w, r, false) })
+	s.change(mux, "/index/rebuild", func(w http.ResponseWriter, r *http.Request) {
+		s.rebuildIndex()
+		s.chooseIndex(w, r, false)
+	})
 }
 
 // saveChoices saves what is ticked on the Settings page.
 func (s *web) saveChoices(r *http.Request) error {
 	old := s.a.loadSettings()
-	prefs := settings{NoAutoCheck: r.PostFormValue("auto") == "", Prereleases: r.PostFormValue("prereleases") != ""}
+	prefs := old // keeps what other forms change
+	prefs.NoAutoCheck, prefs.Prereleases = r.PostFormValue("auto") == "", r.PostFormValue("prereleases") != ""
 	if err := s.a.saveSettings(prefs); err != nil {
 		return err
 	}

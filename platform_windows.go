@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -79,3 +80,10 @@ func isFAT32(dir string) bool {
 
 // runApart is only needed on a Mac.
 func runApart() bool { return false }
+
+// startLow starts a program that gives way to the others, without a window.
+func startLow(cmd *exec.Cmd) error {
+	const belowNormal = 0x4000
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: belowNormal}
+	return cmd.Start()
+}

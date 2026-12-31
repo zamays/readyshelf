@@ -11,6 +11,8 @@ Only the latest version is fixed.
 - Only this computer can change the library, unless you set a password. Other
   devices can change only how pages look on that device.
 - Downloaded content is served separately, so it cannot change your library.
+- PDFs are read for searching by a separate process, with limits on time and
+  memory. What it finds is only ever shown as plain text.
 - Anyone who uses the computer running ReadyShelf can manage it.
 - `--lan` is not encrypted. Use it only on a network you trust.
 - The installers are not signed.

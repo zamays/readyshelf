@@ -18,6 +18,9 @@ import (
 const fakeReaderEnv = "READYSHELF_TEST_READER"
 
 func TestMain(m *testing.M) {
+	if len(os.Args) == 3 && os.Args[1] == readPDFCommand {
+		os.Exit(readPDFChild(os.Args[2], os.Stdout))
+	}
 	if dir := os.Getenv(fakeReaderEnv); dir != "" {
 		fakeReader(dir)
 	}

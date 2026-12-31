@@ -4,6 +4,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"syscall"
 )
 
@@ -23,4 +24,13 @@ func writable(dir string) bool {
 
 func lockFile(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+}
+
+// startLow starts a program that gives way to the others.
+func startLow(cmd *exec.Cmd) error {
+	err := cmd.Start()
+	if err == nil {
+		syscall.Setpriority(syscall.PRIO_PROCESS, cmd.Process.Pid, 10)
+	}
+	return err
 }
