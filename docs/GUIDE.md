@@ -72,19 +72,20 @@ fill in the plan by hand. Power can fail too.
 Keep the manuals for your own things, such as a furnace, generator, well pump,
 radio or car, next to the rest of your library.
 
-Open **My manuals** on the home page. There are three ways to add a PDF, while
-the internet works:
+Open **My manuals** on the home page. Save each PDF with your web browser
+while the internet works, then add it:
 
-- **Add from this device:** choose PDFs you have already saved. From a phone or
-  another computer, this needs `--lan` and a password
-  (see [Phones and other computers](#phones-and-other-computers)). Each file
-  can be up to 512 MB.
-- **Save from a link:** paste a link that opens the PDF itself, and ReadyShelf
-  downloads it. A link to a web page about the manual will not work. ReadyShelf
-  does not fetch from ManualsLib, which does not allow programs to: download in
-  your web browser, then add the file.
+- **Drag and drop** your PDFs onto the page and press **Add**. You can drop
+  several at once. This is the easiest way on a computer.
+- **Choose files** with the same box, on a phone or tablet. From another device,
+  this needs `--lan` and a password
+  (see [Phones and other computers](#phones-and-other-computers)).
 - **Copy into the folder:** the page shows it, on the computer that runs
   ReadyShelf.
+
+Adding a file through the page copies it: your original stays where it is, and
+deleting the manual in ReadyShelf does not touch it. Each file can be up to
+512 MB.
 
 To remove one, press **Delete** beside it and confirm. The file is erased, and
 ReadyShelf keeps no copy. Adding a manual never replaces one you have. Anyone

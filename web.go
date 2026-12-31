@@ -41,9 +41,8 @@ type web struct {
 	lan                           bool
 	guard                         *guard
 	jobs                          jobs
-	warning                       string       // about the reader program
-	links                         *http.Client // for links people paste
-	quit                          func()       // closes ReadyShelf; nil for a service
+	warning                       string // about the reader program
+	quit                          func() // closes ReadyShelf; nil for a service
 
 	mu          sync.Mutex
 	books       []Book
@@ -58,7 +57,7 @@ type web struct {
 
 func newWeb(a *App, port, contentPort int, lan bool) *web {
 	return &web{a: a, ctx: context.Background(), port: port, contentPort: contentPort, lan: lan,
-		guard: newGuard(a, port), links: newLinkClient(), dismissed: map[string]bool{}}
+		guard: newGuard(a, port), dismissed: map[string]bool{}}
 }
 
 // run serves until ctx ends. ready is called once both ports are open.
@@ -306,7 +305,6 @@ func (s *web) handler() http.Handler {
 	}
 	mux.HandleFunc("GET /manuals", s.manualsPage)
 	mux.HandleFunc("POST "+uploadPath, s.uploadManuals)
-	s.change(mux, "/manuals/link", s.saveLink)
 	mux.HandleFunc("GET /manuals/remove", s.managed(s.confirmRemoveManual))
 	s.change(mux, "/manuals/remove", s.removeManual)
 	mux.HandleFunc("GET /signin", func(w http.ResponseWriter, r *http.Request) {

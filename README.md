@@ -16,8 +16,8 @@ runs on Windows, macOS, Linux and Raspberry Pi. It is free and open source.
 - Offers printable PDF guides from their publishers, such as FEMA's
   *Are You Ready?*
 - Includes a short radio guide: listening, talking and building a receiver
-- Keeps your own PDF manuals, for your furnace, generator or car: upload them,
-  or save them from a direct link
+- Keeps your own PDF manuals, for your furnace, generator or car: drag and drop
+  them in
 - Opens in your web browser, with search, without the internet
 - Add, update, check and remove items from the browser, on a computer or a phone
 - Saves downloads where you choose, such as an external drive, and remembers

@@ -18,17 +18,12 @@
 <form method="post" action="/manuals/upload" enctype="multipart/form-data">
   <input type="hidden" name="token" value="{{$v.Token}}">
   <p><label for="upload-name">Name (optional)</label> <input id="upload-name" name="name" type="text" maxlength="150" placeholder="Furnace, brand and model"></p>
-  <p><label for="file">PDF files</label> <input id="file" name="file" type="file" accept=".pdf,application/pdf" multiple required></p>
+  <div class="drop">
+    <p><label for="file"><strong>Drag and drop your PDF manuals here</strong>, or choose them. You can add several at once.</label></p>
+    <p class="small">ReadyShelf keeps its own copy. Your original file stays where it is.</p>
+    <input id="file" name="file" type="file" accept=".pdf,application/pdf" multiple required>
+  </div>
   <div class="actions"><button>Add</button></div>
-</form>
-
-<h2>Save from a link</h2>
-<p>Paste a link that opens the PDF itself. This needs the internet.</p>
-<form method="post" action="/manuals/link">
-  <input type="hidden" name="token" value="{{$v.Token}}">
-  <p><label for="url">Link to the PDF</label> <input id="url" name="url" type="url" required placeholder="https://"></p>
-  <p><label for="link-name">Name (optional)</label> <input id="link-name" name="name" type="text" maxlength="150" placeholder="Furnace, brand and model"></p>
-  <div class="actions"><button>Save</button></div>
 </form>
 {{end}}
 

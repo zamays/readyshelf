@@ -55,6 +55,29 @@ if (selectAll.length) {
   show();
 }
 
+// Dropping files anywhere on a page with a drop box puts them in its file
+// input. Without this, a drop that misses the box opens the PDF and leaves.
+const drop = document.querySelector(".drop");
+if (drop) {
+  const input = drop.querySelector("input[type=file]");
+  const files = (e) => e.dataTransfer.types.includes("Files");
+  let leaving;
+  addEventListener("dragover", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drop.classList.add("over");
+    // dragover repeats while files are over the page, and stops when they go.
+    clearTimeout(leaving);
+    leaving = setTimeout(() => drop.classList.remove("over"), 200);
+  });
+  addEventListener("drop", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drop.classList.remove("over");
+    input.files = e.dataTransfer.files;
+  });
+}
+
 const job = document.getElementById("job");
 if (job && job.dataset.running === "true") {
   const bar = document.getElementById("bar");

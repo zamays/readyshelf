@@ -1,28 +1,19 @@
 package main
 
-// Adding to My manuals: a PDF sent from a browser, or fetched from a direct
-// link the owner pastes. ReadyShelf does not search for manuals or follow the
-// links on a page.
+// Adding to My manuals: a PDF sent from a browser. ReadyShelf does not fetch
+// manuals from websites.
 
 import (
 	"bytes"
-	"context"
 	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
-	"mime"
-	"net"
 	"net/http"
-	"net/netip"
-	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
-	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -37,7 +28,7 @@ var errNotPDF = errors.New("that is not a PDF file")
 
 var manualNames sync.Mutex // choosing a free name and taking it is one step
 
-// manualName turns what someone typed, or a publisher sent, into a file name
+// manualName turns what someone typed, or a file was called, into a file name
 // that is safe on every system, without the extension.
 func manualName(s string) string {
 	s = strings.ToValidUTF8(s, "")
@@ -117,130 +108,6 @@ func (a *App) storeManual(name string, src io.Reader) (string, error) {
 		final = fmt.Sprintf("%s (%d).pdf", name, i)
 	}
 	return final, os.Rename(f.Name(), filepath.Join(dir, final))
-}
-
-// checkManualLink refuses links ReadyShelf should not fetch.
-func checkManualLink(u *url.URL) error {
-	if u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "" {
-		return errors.New("paste the whole link, starting with https://")
-	}
-	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
-	if host == "manualslib.com" || strings.HasSuffix(host, ".manualslib.com") {
-		return errors.New("ManualsLib does not allow programs to fetch its manuals; download it in your web browser, then add the file here")
-	}
-	return nil
-}
-
-var sharedAddresses = netip.MustParsePrefix("100.64.0.0/10")
-
-// publicOnly stops a pasted link, or wherever it redirects, from reaching
-// this computer or other devices on the home network.
-func publicOnly(network, address string, _ syscall.RawConn) error {
-	ap, err := netip.ParseAddrPort(address)
-	if err != nil {
-		return err
-	}
-	ip := ap.Addr().Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || sharedAddresses.Contains(ip) {
-		return errors.New("that link points to a device on your own network, not to a website")
-	}
-	return nil
-}
-
-func newLinkClient() *http.Client {
-	// No proxy: the address check must see where the connection really goes.
-	return &http.Client{
-		Transport: &http.Transport{
-			DialContext:           (&net.Dialer{Timeout: 30 * time.Second, Control: publicOnly}).DialContext,
-			TLSHandshakeTimeout:   30 * time.Second,
-			ResponseHeaderTimeout: stallTimeout,
-		},
-		CheckRedirect: func(r *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return errors.New("the link redirects too many times")
-			}
-			return checkManualLink(r.URL)
-		},
-	}
-}
-
-// saveManualLink fetches one PDF into the manuals folder.
-func (a *App) saveManualLink(ctx context.Context, client *http.Client, u *url.URL, name string) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	stall := time.AfterFunc(stallTimeout, cancel)
-	defer stall.Stop()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("User-Agent", "readyshelf/"+version)
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("could not get it: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s answered %s; download it in your web browser, then add the file", resp.Request.URL.Host, resp.Status)
-	}
-	if resp.ContentLength > maxManual {
-		return fmt.Errorf("it is larger than %s", humanSize(maxManual))
-	}
-	if name == "" {
-		if _, p, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition")); err == nil {
-			name = p["filename"]
-		}
-	}
-	if name == "" {
-		name = path.Base(resp.Request.URL.Path)
-	}
-	body := &linkReader{r: ctxReader{ctx, resp.Body}, stall: stall,
-		p: &progress{out: a.out, report: a.onProgress, total: resp.ContentLength, started: time.Now()}}
-	saved, err := a.storeManual(name, body)
-	body.p.end()
-	if errors.Is(err, errNotPDF) {
-		return errors.New("that link is not a PDF file (it may be a web page about the manual); download the PDF in your web browser, then add the file")
-	}
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(a.out, "Saved to My manuals: %s\n", saved)
-	return nil
-}
-
-// linkReader reports progress and gives up on a download that stops arriving.
-type linkReader struct {
-	r     io.Reader
-	stall *time.Timer
-	p     *progress
-	done  int64
-}
-
-func (l *linkReader) Read(b []byte) (int, error) {
-	n, err := l.r.Read(b)
-	if n > 0 {
-		l.stall.Reset(stallTimeout)
-		l.done += int64(n)
-		if l.p.total > 0 {
-			l.p.show(l.done)
-		}
-	}
-	return n, err
-}
-
-func (s *web) saveLink(w http.ResponseWriter, r *http.Request) {
-	u, err := url.Parse(strings.TrimSpace(r.PostFormValue("url")))
-	if err == nil {
-		err = checkManualLink(u)
-	}
-	if err != nil {
-		s.message(w, r, 400, "That link cannot be used", err.Error())
-		return
-	}
-	name := strings.TrimSpace(r.PostFormValue("name"))
-	s.start(w, r, "Saving a manual", func(ctx context.Context, a *App) error {
-		return a.saveManualLink(ctx, s.links, u, name)
-	})
 }
 
 // uploadManuals reads the form as it arrives, so a large file is written once,
