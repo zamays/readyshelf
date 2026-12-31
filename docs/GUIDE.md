@@ -67,6 +67,43 @@ article and a map. If it works now, it will work when you need it.
 On **Prepare**, print the household plan, the checklist and the radio guide, and
 fill in the plan by hand. Power can fail too.
 
+## My manuals
+Keep the manuals for your own things, such as a furnace, generator, well pump,
+radio or car, next to the rest of your library.
+
+Open **My manuals** on the home page. There are three ways to add a PDF, while
+the internet works:
+
+- **Add from this device:** choose PDFs you have already saved. From a phone or
+  another computer, this needs `--lan` and a password
+  (see [Phones and other computers](#phones-and-other-computers)). Each file
+  can be up to 512 MB.
+- **Save from a link:** paste a link that opens the PDF itself, and ReadyShelf
+  downloads it. A link to a web page about the manual will not work. ReadyShelf
+  does not fetch from ManualsLib, which does not allow programs to: download in
+  your web browser, then add the file.
+- **Copy into the folder:** the page shows it, on the computer that runs
+  ReadyShelf.
+
+To remove one, press **Delete** beside it and confirm. The file is erased, and
+ReadyShelf keeps no copy. Adding a manual never replaces one you have. Anyone
+who can open ReadyShelf can read them.
+
+## Keep everything in one place
+- **List what you own:** furnace, water heater, sump and well pumps, generator,
+  stove, fridge, router, radios, car, power tools. Add a manual for each.
+- **Name by item first**, so the list groups itself: `Furnace - Brand Model -
+  owner's manual`. Add `- wiring` or `- parts` for extra documents.
+- **Add your own notes as PDFs:** where the water and gas shut-offs are, filter
+  sizes, fuse ratings, photos of model labels. Leave out passwords, account
+  numbers and ID documents.
+- **Print the few you need in a power cut**, such as the generator's.
+- **One drive for everything:** downloads can go to an external drive, but
+  manuals, the household plan and the checklist stay in the library folder. To
+  keep those on the drive too, run `readyshelf --dir /path/to/folder`, and use
+  the same `--dir` every time.
+- **Keep a second copy** of the `manuals` folder, for example on a USB stick.
+
 ## Radio
 **Radio guide** on the home page covers what you can still listen to, radios you
 can use without a certificate, amateur radio and how to build a simple receiver.

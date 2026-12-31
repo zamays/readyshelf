@@ -26,7 +26,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "message"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return m
@@ -41,8 +41,9 @@ type web struct {
 	lan                           bool
 	guard                         *guard
 	jobs                          jobs
-	warning                       string // about the reader program
-	quit                          func() // closes ReadyShelf; nil for a service
+	warning                       string       // about the reader program
+	links                         *http.Client // for links people paste
+	quit                          func()       // closes ReadyShelf; nil for a service
 
 	mu          sync.Mutex
 	books       []Book
@@ -57,7 +58,7 @@ type web struct {
 
 func newWeb(a *App, port, contentPort int, lan bool) *web {
 	return &web{a: a, ctx: context.Background(), port: port, contentPort: contentPort, lan: lan,
-		guard: newGuard(a, port), dismissed: map[string]bool{}}
+		guard: newGuard(a, port), links: newLinkClient(), dismissed: map[string]bool{}}
 }
 
 // run serves until ctx ends. ready is called once both ports are open.
@@ -303,6 +304,11 @@ func (s *web) handler() http.Handler {
 			http.Redirect(w, r, s.address(r, s.contentPort)+r.URL.RequestURI(), http.StatusFound)
 		})
 	}
+	mux.HandleFunc("GET /manuals", s.manualsPage)
+	mux.HandleFunc("POST "+uploadPath, s.uploadManuals)
+	s.change(mux, "/manuals/link", s.saveLink)
+	mux.HandleFunc("GET /manuals/remove", s.managed(s.confirmRemoveManual))
+	s.change(mux, "/manuals/remove", s.removeManual)
 	mux.HandleFunc("GET /signin", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, 200, "signin", "Sign in", "")
 	})
@@ -334,7 +340,11 @@ func (s *web) handler() http.Handler {
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		limit := int64(1 << 20)
+		if r.URL.Path == uploadPath {
+			limit = maxUpload
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		mux.ServeHTTP(w, r)
 	})
 }
