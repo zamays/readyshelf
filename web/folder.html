@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
-{{if .Error}}<p class="notice warn">{{.Error}}</p>{{end}}
+{{if .Error}}<p class="notice warn"><strong>Warning:</strong> {{.Error}}</p>{{end}}
 {{if .ID}}
 <p>ReadyShelf last saw these in <strong>{{.Where}}</strong>:</p>
 <ul>{{range .Titles}}<li>{{.}}</li>{{end}}</ul>

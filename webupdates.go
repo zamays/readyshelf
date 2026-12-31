@@ -83,6 +83,10 @@ func (s *web) knownRelease() *releaseLink {
 }
 
 type settingsData struct {
+	Choices        []displayChoice // under Display; the rest is for managers
+	DisplaySaved   bool
+	DisplayRefused bool // the browser does not keep cookies
+
 	AutoCheck, Prereleases bool
 	Skipped                []string // names of downloads with a skipped update
 	Saved                  bool
@@ -97,7 +101,7 @@ type settingsData struct {
 
 func (s *web) settingsData() (settingsData, error) {
 	prefs := s.a.loadSettings()
-	d := settingsData{AutoCheck: !prefs.NoAutoCheck, Prereleases: prefs.Prereleases, TestBuild: !s.a.checksReleases()}
+	d := settingsData{Choices: displayChoices, AutoCheck: !prefs.NoAutoCheck, Prereleases: prefs.Prereleases, TestBuild: !s.a.checksReleases()}
 	l, err := s.a.LoadLibrary()
 	if err != nil {
 		return d, err
@@ -119,11 +123,19 @@ func (s *web) settingsPage(w http.ResponseWriter, r *http.Request, d settingsDat
 }
 
 func (s *web) settingsRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /settings", s.managed(func(w http.ResponseWriter, r *http.Request) {
-		d, err := s.settingsData()
-		d.Saved = r.URL.Query().Has("saved")
+	mux.HandleFunc("GET /settings", func(w http.ResponseWriter, r *http.Request) {
+		d, err := settingsData{Choices: displayChoices}, error(nil)
+		if _, ok := s.guard.manager(r); ok {
+			d, err = s.settingsData()
+			d.Saved = r.URL.Query().Has("saved")
+		}
+		if r.URL.Query().Has("display") {
+			_, d.DisplaySaved = readDisplay(r)
+			d.DisplayRefused = !d.DisplaySaved
+		}
 		s.settingsPage(w, r, d, err)
-	}))
+	})
+	mux.HandleFunc("POST /display", s.saveDisplay)
 	s.change(mux, "/settings", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.saveChoices(r); err != nil {
 			s.message(w, r, 500, "Problem", err.Error())

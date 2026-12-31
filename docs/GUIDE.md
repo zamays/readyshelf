@@ -123,6 +123,18 @@ can.
 Choose an item on the home page. To search, type a word, pick where to look,
 and press **Search**. Maps have their own search box.
 
+## Making it easier to read
+Open **Settings**. Under **Display** you can choose:
+
+- **Colors:** match my device, light, dark, or high contrast (light or dark).
+- **Text size:** normal, large or extra large.
+- **Text spacing:** normal or wider.
+- **Font:** standard, or a more readable one that your device already has.
+
+Press **Save display**. Each phone or computer keeps its own choices, and no
+password is needed. They change ReadyShelf's own pages, not the articles, maps
+and pages to print. To make those larger, use your browser's zoom.
+
 ## Keeping it up to date
 ReadyShelf checks for newer versions when it starts, and only offers them:
 **Update**, **Not now**, or **Skip this version**. An update downloads the whole
@@ -132,7 +144,7 @@ It also asks GitHub whether there is a newer ReadyShelf, and links to the
 download if there is. It does not install it: see
 [Upgrading](INSTALL.md#upgrading).
 
-**Settings** lets you:
+Under **Updates**, **Settings** lets you:
 
 - **Check for updates automatically** (on to begin with). Turn it off to stop
   ReadyShelf contacting GitHub and Kiwix when it opens. **Check now** still
@@ -151,8 +163,8 @@ offers to download them again.
 
 ## Phones and other computers
 Run ReadyShelf with `--lan` (on a Raspberry Pi service, this is already on) and
-open the address it shows. Other devices can read only, unless you set a
-password with `readyshelf password`. The connection is not encrypted, so use it
+open the address it shows. Other devices can only read, and choose their own
+**Display** settings, unless you set a password with `readyshelf password`. The connection is not encrypted, so use it
 only on a network you trust.
 
 ## If something goes wrong
@@ -165,6 +177,7 @@ only on a network you trust.
 | A drive will not eject | Press **Close ReadyShelf**, then eject it. |
 | "Not connected" | Connect the drive and reload the page. If you moved the folder, press **Find it**. |
 | "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
+| Display choices are not kept | Allow cookies for ReadyShelf's address in your browser. Private windows forget them when closed. |
 | Forgot the password | Run `readyshelf password` again on that computer. |
 
 ## What ReadyShelf is not

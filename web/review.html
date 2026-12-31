@@ -1,8 +1,8 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
-{{if .Missing}}<p class="notice warn">Kiwix no longer offers some of what you chose. Those are left out.</p>{{end}}
+{{if .Missing}}<p class="notice warn"><strong>Warning:</strong> Kiwix no longer offers some of what you chose. Those are left out.</p>{{end}}
 {{if .Note}}<p class="notice" role="status">{{.Note}}</p>{{end}}
-{{range .Warnings}}<p class="notice warn">{{.}}</p>{{end}}
+{{range .Warnings}}<p class="notice warn"><strong>Warning:</strong> {{.}}</p>{{end}}
 <form method="post" action="/download">
 <input type="hidden" name="token" value="{{$v.Token}}">
 <ul class="shelf">
@@ -11,9 +11,9 @@
   <strong>{{.Label}}</strong> <span class="small">{{.Size}}</span>
   <input type="hidden" name="item" value="{{.Key}}">
   {{if .Folder}}<span class="small">In {{.Folder}}</span>{{end}}
-  {{if .Problem}}<p class="warn">{{.Problem}}</p>{{end}}
+  {{if .Problem}}<p class="warn"><strong>Warning:</strong> {{.Problem}}</p>{{end}}
   {{if .DeleteFirst}}
-  <p class="warn">There is not room to keep both copies. If you delete the old copy first and the download fails or you lose the internet, you will not have this until a download finishes.</p>
+  <p class="warn"><strong>Warning:</strong> There is not room to keep both copies. If you delete the old copy first and the download fails or you lose the internet, you will not have this until a download finishes.</p>
   <label class="choice"><input type="checkbox" name="deletefirst" value="{{.Key}}" required> <span>Delete the old copy first</span></label>
   {{end}}
 </div></li>

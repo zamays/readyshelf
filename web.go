@@ -244,6 +244,8 @@ func (s *web) installedLabel(i Installed) string {
 // view is what every page is given.
 type view struct {
 	Title     string
+	Page      string // which page this is, for the menu
+	Display   display
 	Version   string // of ReadyShelf
 	Manager   bool
 	Local     bool
@@ -261,7 +263,8 @@ func (s *web) contentSecurity(r *http.Request) string {
 }
 
 func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, title string, data any) {
-	v := view{Title: title, Version: s.a.version, Local: local(r), Data: data}
+	v := view{Title: title, Page: page, Version: s.a.version, Local: local(r), Data: data}
+	v.Display, _ = readDisplay(r)
 	v.Token, v.Manager = s.guard.manager(r)
 	v.SignedIn = v.Manager && !v.Local
 	_, v.CanSignIn = s.a.loadPassword()

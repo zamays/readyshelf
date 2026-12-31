@@ -1,7 +1,7 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
 {{if .Error}}
-<p class="notice warn">The list of downloads could not be loaded. Adding needs the internet. Your library still works.</p>
+<p class="notice warn"><strong>Warning:</strong> The list of downloads could not be loaded. Adding needs the internet. Your library still works.</p>
 <p class="small">{{.Error}}</p>
 <p><a class="button" href="/add">Try again</a></p>
 {{else}}

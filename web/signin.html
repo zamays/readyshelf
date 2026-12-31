@@ -1,7 +1,7 @@
 {{define "content"}}
 {{if .CanSignIn}}
 <p>Enter the management password to add or remove items from this device.</p>
-{{if .Data}}<p class="notice warn" role="alert">{{.Data}}</p>{{end}}
+{{if .Data}}<p class="notice warn" role="alert"><strong>Warning:</strong> {{.Data}}</p>{{end}}
 <form method="post" action="/signin">
   <input type="hidden" name="token" value="{{.Token}}">
   <label for="password">Password</label>
