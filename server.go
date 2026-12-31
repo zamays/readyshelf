@@ -268,25 +268,39 @@ func lanAddresses(port int) []string {
 	return urls
 }
 
-// alreadyRunning reports whether ReadyShelf itself is on this port.
-func (a *App) alreadyRunning(ctx context.Context, port int) bool {
+// alreadyRunning reports whether ReadyShelf itself is on this port, and its
+// version. Copies older than the header that carries it give "".
+func (a *App) alreadyRunning(ctx context.Context, port int) (running bool, theirs string) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/ping", port), nil)
 	if err != nil {
-		return false
+		return false, ""
 	}
 	// Never through an internet proxy.
 	resp, err := (&http.Client{Transport: &http.Transport{}}).Do(req)
 	if err != nil {
-		return false
+		return false, ""
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 32))
-	return string(body) == pingReply
+	return string(body) == pingReply, resp.Header.Get(versionHeader)
 }
 
-const pingReply = "readyshelf"
+// otherCopy explains that a different ReadyShelf is in the way. Opening this
+// one would only show that one again.
+func otherCopy(theirs string) error {
+	which := "An older copy of ReadyShelf"
+	if theirs != "" {
+		which = "A different version of ReadyShelf (" + theirs + ")"
+	}
+	return errors.New(which + " is still running. Press \"Close ReadyShelf\" at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it instead.")
+}
+
+const (
+	pingReply     = "readyshelf"
+	versionHeader = "Readyshelf-Version"
+)
 
 func inMacApp() bool {
 	exe, _ := os.Executable()

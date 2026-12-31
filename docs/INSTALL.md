@@ -49,7 +49,7 @@ drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
 
 ## Upgrading
 1. **Close ReadyShelf first**, with **Close ReadyShelf** on its home page. If the
-   old one is still running, opening the new one only shows the old one again.
+   old one is still running, the new one cannot open and tells you to close it.
 2. Download the new version and install it the same way as the first time. On a
    Mac, choose **Replace** when asked.
 3. Open it. The version is shown at the top of the page.

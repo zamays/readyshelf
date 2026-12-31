@@ -125,14 +125,9 @@ func (s *web) settingsRoutes(mux *http.ServeMux) {
 		s.settingsPage(w, r, d, err)
 	}))
 	s.change(mux, "/settings", func(w http.ResponseWriter, r *http.Request) {
-		old := s.a.loadSettings()
-		prefs := settings{NoAutoCheck: r.PostFormValue("auto") == "", Prereleases: r.PostFormValue("prereleases") != ""}
-		if err := s.a.saveSettings(prefs); err != nil {
+		if err := s.saveChoices(r); err != nil {
 			s.message(w, r, 500, "Problem", err.Error())
 			return
-		}
-		if prefs.Prereleases != old.Prereleases {
-			s.forgetRelease()
 		}
 		s.lookForRelease()
 		http.Redirect(w, r, "/settings?saved=1", http.StatusSeeOther)
@@ -152,8 +147,27 @@ func (s *web) settingsRoutes(mux *http.ServeMux) {
 	s.change(mux, "/check-now", s.checkNow)
 }
 
-// checkNow looks for everything at once, whatever the automatic setting says.
+// saveChoices saves what is ticked on the Settings page.
+func (s *web) saveChoices(r *http.Request) error {
+	old := s.a.loadSettings()
+	prefs := settings{NoAutoCheck: r.PostFormValue("auto") == "", Prereleases: r.PostFormValue("prereleases") != ""}
+	if err := s.a.saveSettings(prefs); err != nil {
+		return err
+	}
+	// What was found earlier no longer applies.
+	if prefs.Prereleases != old.Prereleases || prefs.NoAutoCheck && !old.NoAutoCheck {
+		s.forgetRelease()
+	}
+	return nil
+}
+
+// checkNow saves the ticks, so none is lost, then looks for everything at once,
+// whatever the automatic setting says.
 func (s *web) checkNow(w http.ResponseWriter, r *http.Request) {
+	if err := s.saveChoices(r); err != nil {
+		s.message(w, r, 500, "Problem", err.Error())
+		return
+	}
 	s.mu.Lock()
 	s.release.asked++ // this answer replaces any check under way
 	s.release.checking = nil
