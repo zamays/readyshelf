@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"html"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -80,5 +82,52 @@ func TestPrintedPagesLeadBack(t *testing.T) {
 		if bytes.Contains(data, []byte(`class="back"`)) {
 			t.Errorf("the saved %s has the link back", name)
 		}
+	}
+}
+
+func TestChangeTheChoicesKeepsThem(t *testing.T) {
+	water := item{name: "zimgit-water_en", version: "2026-08", data: []byte("water")}
+	canada := item{name: "maps_en_canada", version: "2026-08", data: []byte("canada")}
+	medicine := item{name: "zimgit-medicine_en", version: "2026-08", data: []byte("medicine")}
+	_, a, _ := newFake(t, version1(), water, canada, medicine)
+	s := newWeb(a, 8090, 8091, false)
+	box := func(page, value string) string {
+		return regexp.MustCompile(`<input type="checkbox" [^>]*value="` + value + `"[^>]*>`).FindString(page)
+	}
+	back := func(review string) string {
+		t.Helper()
+		m := regexp.MustCompile(`href="([^"]*)">Change the choices`).FindStringSubmatch(review)
+		if m == nil {
+			t.Fatal("no way to change the choices")
+		}
+		return s.page(t, html.UnescapeString(m[1]))
+	}
+
+	page := back(s.page(t, "/review?item=zimgit-water_en&item=maps_en_canada&item=wikipedia_en_all_nopic"))
+	for _, key := range []string{"zimgit-water_en", "maps_en_canada", "wikipedia_en_all_nopic"} {
+		if !strings.Contains(box(page, key), " checked") {
+			t.Errorf("%s is no longer ticked", key)
+		}
+	}
+	if strings.Contains(box(page, "zimgit-medicine_en"), " checked") {
+		t.Error("ticked something that was not chosen")
+	}
+	if strings.Contains(box(page, "1"), " checked") {
+		t.Error("the checklist was unticked, and is ticked again")
+	}
+	if n := strings.Count(page, " open>"); n != 3 { // a language, a topic and the maps
+		t.Errorf("%d parts are open", n)
+	}
+
+	// After "Check this folder" too, and with only the checklist.
+	form := url.Values{"item": {"zimgit-water_en"}, "checklist": {"1"}, "folder": {a.dir}, "check": {"1"}, "token": {s.guard.localToken}}
+	w := send(s.handler(), "POST", here, "localhost:8090", "/download", "http://localhost:8090", form)
+	page = back(w.Body.String())
+	if !strings.Contains(box(page, "zimgit-water_en"), " checked") || !strings.Contains(box(page, "1"), " checked") {
+		t.Error("choices lost after checking a folder")
+	}
+	page = back(s.page(t, "/review?checklist=1"))
+	if !strings.Contains(box(page, "1"), " checked") || strings.Contains(page, " open>") {
+		t.Error("the checklist alone does not come back as it was")
 	}
 }

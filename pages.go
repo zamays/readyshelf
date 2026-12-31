@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -140,12 +141,20 @@ type choice struct {
 	Key, Label, Size string
 	Bytes            int64 // for the total shown before ticking everything
 	Installed        bool
+	Chosen           bool // ticked before, when coming back from the review
 	Version          string
 }
 
 type group struct {
 	Title, Note string
 	Choices     []choice
+}
+
+// Open shows what was ticked before; a part with nothing ticked starts closed.
+func (g group) Open() bool { return anyChosen(g.Choices) }
+
+func anyChosen(list []choice) bool {
+	return slices.ContainsFunc(list, func(c choice) bool { return c.Chosen })
 }
 
 // Count says how much is in a part of the page that starts closed.
@@ -172,8 +181,10 @@ type addData struct {
 	Topics    []group
 	World     *choice
 	Maps      []choice
-	First     bool // nothing installed yet
+	Checklist bool // ticked
 }
+
+func (d addData) MapsOpen() bool { return anyChosen(d.Maps) }
 
 func (s *web) add(w http.ResponseWriter, r *http.Request) {
 	books, err := s.catalog(r.Context(), true)
@@ -187,10 +198,20 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, languages, _ := s.cached()
-	d := addData{First: len(l.Books) == 0}
+	// Coming back from the review brings the choices along.
+	q := r.URL.Query()
+	before := map[string]bool{}
+	for _, key := range q["item"] {
+		before[key] = true
+	}
+	d := addData{Checklist: q.Has("checklist")}
+	if len(before) == 0 && !d.Checklist {
+		d.Checklist = len(l.Books) == 0 // suggested to begin with
+	}
 	entry := func(b Book, label string) choice {
 		old := l.Find(b.Key())
-		return choice{Key: b.Key(), Label: label, Size: humanSize(b.Size), Bytes: b.Size, Installed: old != nil && old.Version >= b.Version}
+		have := old != nil && old.Version >= b.Version
+		return choice{Key: b.Key(), Label: label, Size: humanSize(b.Size), Bytes: b.Size, Installed: have, Chosen: before[b.Key()] && !have}
 	}
 	byKey := map[string]Book{}
 	byCode := map[string]*group{}
@@ -283,6 +304,18 @@ type reviewData struct {
 	Checklist, Ready bool
 	Missing          int      // chosen things Kiwix no longer offers
 	Warnings         []string // reasons to choose less; none of them stops a download
+}
+
+// Change leads back to the Add page with the same things ticked.
+func (d reviewData) Change() string {
+	q := url.Values{}
+	for _, item := range d.Items {
+		q.Add("item", item.Key)
+	}
+	if d.Checklist {
+		q.Set("checklist", "1")
+	}
+	return "/add?" + q.Encode()
 }
 
 // plan works out whether the chosen downloads fit, one after another. New ones

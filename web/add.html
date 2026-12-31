@@ -21,7 +21,7 @@
 <p class="small" role="status" data-nothing="#languages"></p>
 <div id="languages" class="scroll">
 {{range .Languages}}
-  <details>
+  <details{{if .Open}} open{{end}}>
     <summary><span class="name">{{.Title}}</span> <strong class="small" data-ticked></strong></summary>
     {{range .Choices}}{{template "choice" .}}{{end}}
   </details>
@@ -35,7 +35,7 @@
 <h2>For an emergency</h2>
 <p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#emergency"> <span>Select all for an emergency</span></label></p>
 {{range .Topics}}
-<details class="topic">
+<details class="topic"{{if .Open}} open{{end}}>
   <summary>{{.Title}} <span class="small">{{.Count}}</span> <strong class="small" data-ticked></strong></summary>
   {{with .Note}}<p class="small">{{.}}</p>{{end}}
   {{range .Choices}}{{template "choice" .}}{{end}}
@@ -50,7 +50,7 @@
 <p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#offline-maps"> <span>Select all offline maps</span></label></p>
 {{with .World}}{{template "choice" .}}{{end}}
 {{if .Maps}}
-<details>
+<details{{if .MapsOpen}} open{{end}}>
   <summary>One country or region instead <span class="small">{{len .Maps}} to choose from</span> <strong class="small" data-ticked></strong></summary>
   <label class="filter" hidden>Find a place <input type="search" data-filter="#maps"></label>
   <p class="small" role="status" data-nothing="#maps"></p>
@@ -62,7 +62,7 @@
 
 <section id="checklist">
 <h2>Checklist</h2>
-<label class="choice"><input type="checkbox" name="checklist" value="1"{{if .First}} checked{{end}}> <span>Save the official Canadian checklist (PDF) and a blank household plan</span></label>
+<label class="choice"><input type="checkbox" name="checklist" value="1"{{if .Checklist}} checked{{end}}> <span>Save the official Canadian checklist (PDF) and a blank household plan</span></label>
 </section>
 
 <div class="actions sticky"><button>Review</button> <p id="chosen" role="status"></p></div>
@@ -72,5 +72,5 @@
 {{end}}
 
 {{define "choice"}}
-<label class="choice"><input type="checkbox" name="item" value="{{.Key}}" data-bytes="{{.Bytes}}"{{if .Installed}} disabled{{end}}> <span><span class="name">{{.Label}}</span> <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
+<label class="choice"><input type="checkbox" name="item" value="{{.Key}}" data-bytes="{{.Bytes}}"{{if .Installed}} disabled{{else if .Chosen}} checked{{end}}> <span><span class="name">{{.Label}}</span> <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
 {{end}}
