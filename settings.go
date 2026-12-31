@@ -13,6 +13,7 @@ const settingsFile = "settings.json"
 type settings struct {
 	NoAutoCheck bool `json:"no_auto_check,omitempty"`
 	Prereleases bool `json:"prereleases,omitempty"`
+	NoIndex     bool `json:"no_search_index,omitempty"`
 }
 
 // loadSettings gives the defaults if nothing has been saved or it is unreadable.

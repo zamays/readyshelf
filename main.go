@@ -122,6 +122,9 @@ func (a *App) confirm(ctx context.Context, question string) (bool, error) {
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == readPDFCommand {
+		os.Exit(readPDFChild(os.Args[2], os.Stdout))
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {

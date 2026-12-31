@@ -36,6 +36,7 @@ const (
 	searchPage        = 25               // results on a page about one resource
 	searchGroups      = 8                // resources shown with results; the rest are linked
 	searchNames       = 10
+	fewResults        = 20  // in all; then a typing mistake is likely
 	searchLongest     = 200 // characters asked for
 	excerptLongest    = 260 // characters
 )
@@ -59,6 +60,9 @@ type searchGroup struct {
 	TitlesOnly       bool // the text inside was not searched
 	score            float64
 }
+
+// Manuals reports whether these are the owner's own.
+func (g searchGroup) Manuals() bool { return g.Key == manualsGroup }
 
 type option struct {
 	Value, Label string
@@ -87,9 +91,15 @@ type searchData struct {
 	From, To   int // which results of one resource
 	Prev, Next string
 
-	Full       int           // how many were searched inside
+	Full       int           // how many downloads were searched inside
+	Manuals    int           // and manuals
+	Own        bool          // some of it with ReadyShelf's own index
+	Corrected  string        // what was searched for there instead
 	TitlesOnly []string      // searched by page title
-	NamesOnly  []string      // PDFs
+	NamesOnly  []string      // PDFs that were never read
+	Preparing  []string      // not in the index yet, or not completely
+	Partly     []string      // the same, but preparing was stopped
+	Unreadable []string      // PDFs with no text, or not all of it
 	Failed     []searchGroup // no answer in time
 	Absent     []string      // not connected, missing or damaged
 	NotReady   bool          // the reader is not answering at all
@@ -218,6 +228,11 @@ func (s *web) askReader(ctx context.Context, path string, q url.Values, use func
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+	return s.askReaderNow(ctx, path, q, func(r io.Reader) error { return use(io.LimitReader(r, 8<<20)) })
+}
+
+// askReaderNow sends one question to the reader, without waiting for a turn.
+func (s *web) askReaderNow(ctx context.Context, path string, q url.Values, use func(io.Reader) error) error {
 	u := url.URL{Scheme: "http", Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(s.readerPort)), Path: path, RawQuery: q.Encode()}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
@@ -231,7 +246,7 @@ func (s *web) askReader(ctx context.Context, path string, q url.Values, use func
 	if resp.StatusCode != http.StatusOK {
 		return readerError(resp.StatusCode)
 	}
-	return use(io.LimitReader(resp.Body, 8<<20))
+	return use(resp.Body)
 }
 
 type readerBook struct {
@@ -342,11 +357,7 @@ func (s *web) searchTitles(ctx context.Context, content string, b readable, quer
 			if f.Kind != "path" {
 				continue
 			}
-			parts := strings.Split(html.UnescapeString(f.Path), "/")
-			for i := range parts {
-				parts[i] = url.PathEscape(parts[i])
-			}
-			out = append(out, searchResult{Title: pageTitle(html.UnescapeString(f.Value)), Link: viewerLink(content, b, strings.Join(parts, "/"))})
+			out = append(out, searchResult{Title: pageTitle(html.UnescapeString(f.Value)), Link: viewerLink(content, b, escapePath(html.UnescapeString(f.Path)))})
 		}
 		return nil
 	})
@@ -457,6 +468,7 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 
 	// Decide what to ask, and collect what the filters can offer.
 	var ask []readable
+	own := &ownIndex{}
 	allTopics, allBooks, allLanguages := map[string]string{}, map[string]string{}, map[string]string{}
 	catalogLanguage := map[string]string{}
 	known, _, _ := s.cached()
@@ -469,9 +481,12 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 		entry, isOpen := open[stem]
 		if !isOpen {
 			entry.languages = strings.FieldsFunc(catalogLanguage[item.Key], func(r rune) bool { return r == ',' })
+			if isPDF(b.File) && s.guideInEnglish(b) {
+				entry.languages = []string{"eng"}
+			}
 		}
 		allTopics[topicOf(b.Name)] = topicOf(b.Name)
-		if item.Searchable {
+		if item.Searchable || isPDF(b.File) {
 			allBooks[item.Key] = item.Label
 		}
 		for _, code := range entry.languages {
@@ -492,12 +507,36 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 		case item.Away || item.Missing || item.Searchable && !isOpen && !d.NotReady:
 			d.Absent = append(d.Absent, item.Label)
 		case isPDF(b.File):
-			d.NamesOnly = append(d.NamesOnly, item.Label)
+			own.addGuide(s, b, item)
 		case item.Searchable && isOpen:
 			// The reader refuses to look inside anything with several languages.
 			full := entry.indexed && len(entry.languages) < 2
-			ask = append(ask, readable{item.Key, item.Label, strings.TrimSuffix(stem, "_"+b.Version), stem, full})
+			one := readable{item.Key, item.Label, strings.TrimSuffix(stem, "_"+b.Version), stem, full}
+			if !entry.indexed && slices.Equal(entry.languages, []string{"eng"}) && own.addDownload(s, content, b, one) {
+				continue
+			}
+			ask = append(ask, one)
 		}
+	}
+	manuals, _ := s.a.manuals(content)
+	if len(manuals) > 0 {
+		allBooks[manualsGroup] = "My manuals"
+	}
+	if !d.Filtered || book == manualsGroup && topic == "" && language == "" {
+		for _, m := range manuals {
+			own.addManual(s, m)
+		}
+		for _, from := range own.shelf {
+			if from.group == manualsGroup {
+				d.Manuals++
+			}
+		}
+	}
+	d.Own, d.Unreadable = len(own.shelf) > 0, own.unreadable
+	if s.a.loadSettings().NoIndex {
+		d.NamesOnly, d.Partly = own.unread, own.partly
+	} else {
+		d.Preparing = slices.Concat(own.partly, own.unread)
 	}
 	d.Filters = []filter{{"topic", "Topic", options(allTopics, topic)}, {"book", "Download", options(allBooks, book)},
 		{"language", "Language", options(allLanguages, language)}}
@@ -507,10 +546,6 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 			if hasWords(p.text, want, false) {
 				d.Pages = append(d.Pages, nameHit{Label: p.label, Link: p.link})
 			}
-		}
-		manuals, _ := s.a.manuals(content)
-		if len(manuals) > 0 {
-			d.NamesOnly = append(d.NamesOnly, "My manuals")
 		}
 		for _, m := range manuals {
 			if hasWords(words(m.Name), want, true) {
@@ -541,9 +576,37 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 			groups[i], failures[i] = s.searchOne(ctx, content, b, query, start, count)
 		}()
 	}
+	var mine []searchGroup
+	var mineFailed error
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		mine, _, mineFailed = own.search(ctx, s, query, start, count, false)
+	}()
 	wg.Wait()
+	// Only correct the spelling when hardly anything was found: a word that
+	// ReadyShelf does not know may still be right.
+	total := 0
+	for _, g := range slices.Concat(groups, mine) {
+		total += max(g.Total, len(g.Results))
+	}
+	if mineFailed == nil && total < fewResults {
+		if again, words, err := own.search(ctx, s, query, start, count, true); err == nil && words != "" {
+			for _, g := range again {
+				if len(g.Results) > 0 {
+					mine, d.Corrected = again, words
+				}
+			}
+		}
+	}
 	if r.Context().Err() != nil {
 		return // nobody is waiting any more
+	}
+	if mineFailed != nil {
+		mine, d.Manuals = own.groups, 0
+	}
+	for _, g := range mine {
+		groups, failures = append(groups, g), append(failures, mineFailed)
 	}
 	for i, g := range groups {
 		g.More = link("book", g.Key)
@@ -553,7 +616,7 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 		}
 		if g.TitlesOnly {
 			d.TitlesOnly = append(d.TitlesOnly, g.Label)
-		} else {
+		} else if g.Key != manualsGroup {
 			d.Full++
 		}
 		if len(g.Results) == 0 {
@@ -577,6 +640,9 @@ func (s *web) search(w http.ResponseWriter, r *http.Request) {
 		x, y := d.Groups[i], d.Groups[j]
 		if x.score != y.score {
 			return x.score > y.score
+		}
+		if x.Manuals() != y.Manuals() {
+			return x.Manuals()
 		}
 		return wikipedia(x) && !wikipedia(y)
 	})

@@ -202,6 +202,14 @@ if [ "$data" = yes ]; then
 		fi
 		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock" \
 			"$dir/settings.json" "$dir/settings.json.tmp"
+		if [ "$folder" = "$dir" ] && [ -d "$dir/search-index" ]; then
+			# The text ReadyShelf read for searching: folders named by 16 letters and numbers.
+			find "$dir/search-index" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9a-f]{16}$' | while IFS= read -r part; do
+				run rm -rf "$part"
+			done
+			run rm -f "$dir/search-index/.lock"
+			[ -n "$dry" ] || remove_if_empty "$dir/search-index"
+		fi
 		[ -n "$dry" ] || [ "$folder" != "$dir" ] || remove_if_empty "$dir/manuals"
 		[ -n "$dry" ] || remove_if_empty "$folder"
 	done

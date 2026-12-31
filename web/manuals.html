@@ -2,10 +2,11 @@
 {{$v := .}}{{with .Data}}
 <p>Keep the manuals for your own things here, such as a furnace, generator, well pump, radio or car, so you can read them without the internet.</p>
 {{if .Items}}
+<p>The <a href="/search">search</a> looks inside them too, a short while after you add them. This works for manuals in English only.</p>
 <ul class="shelf">
 {{range .Items}}
   <li>
-    <div><a class="open" href="{{.Link}}">{{.Name}}</a> <span class="small">{{.Size}}</span></div>
+    <div><a class="open" href="{{.Link}}">{{.Name}}</a> <span class="small">{{.Size}}</span>{{if .Problem}} <span class="small block">Searching inside it: {{.Problem}}.</span>{{end}}</div>
     {{if $v.Manager}}<a class="small" href="/manuals/remove?file={{.File}}">Delete<span class="hidden"> {{.Name}}</span></a>{{end}}
   </li>
 {{end}}

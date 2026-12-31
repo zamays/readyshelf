@@ -61,13 +61,14 @@ type web struct {
 	readerClient *http.Client  // never through an internet proxy
 	asking       chan struct{} // limits searches under way, from everyone
 	patience     time.Duration // with a search of everything
+	index        *indexer
 }
 
 func newWeb(a *App, port, contentPort int, lan bool) *web {
 	return &web{a: a, ctx: context.Background(), port: port, contentPort: contentPort, lan: lan,
 		guard: newGuard(a, port), dismissed: map[string]bool{},
 		readerClient: &http.Client{Transport: &http.Transport{}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		asking:       make(chan struct{}, searchAtOnce), patience: searchPatience}
+		asking:       make(chan struct{}, searchAtOnce), patience: searchPatience, index: newIndexer()}
 }
 
 // run serves until ctx ends. ready is called once both ports are open.
@@ -116,6 +117,8 @@ func (s *web) run(ctx context.Context, reader string, ready func(url string)) er
 	ready(fmt.Sprintf("http://localhost:%d/", s.port))
 	wg.Add(1)
 	go func() { defer wg.Done(); s.watchKiwix(ctx) }()
+	wg.Add(1)
+	go func() { defer wg.Done(); s.keepIndex(ctx) }()
 
 	select {
 	case <-ctx.Done():
