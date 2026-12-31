@@ -148,6 +148,24 @@ type group struct {
 	Choices     []choice
 }
 
+// Count says how much is in a part of the page that starts closed.
+func (g group) Count() string {
+	out := fmt.Sprintf("%d downloads", len(g.Choices))
+	if len(g.Choices) == 1 {
+		out = "1 download"
+	}
+	have := 0
+	for _, c := range g.Choices {
+		if c.Installed {
+			have++
+		}
+	}
+	if have > 0 {
+		out += fmt.Sprintf(", %d in your library", have)
+	}
+	return out
+}
+
 type addData struct {
 	Error     string
 	Languages []group
@@ -341,7 +359,7 @@ func (s *web) review(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	keys, checklist := r.Form["item"], r.Form.Get("checklist") != ""
 	if len(keys) == 0 && !checklist {
-		s.message(w, r, 200, "Nothing chosen", "Go back and tick what you would like to add.")
+		s.messageWith(w, r, 200, "Nothing chosen", "Tick what you would like to add, then press Review.", "/add", "Choose what to add")
 		return
 	}
 	books, err := s.catalog(r.Context(), true)

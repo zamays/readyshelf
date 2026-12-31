@@ -4,13 +4,21 @@
 for (const input of document.querySelectorAll("input[data-filter]")) {
   input.parentElement.hidden = false;
   const list = document.querySelector(input.dataset.filter);
-  input.addEventListener("input", () => {
-    const want = input.value.trim().toLowerCase();
+  const nothing = document.querySelector(`[data-nothing="${input.dataset.filter}"]`);
+  const filter = () => {
+    const typed = input.value.trim();
+    let found = 0;
     for (const row of list.children) {
-      const name = row.querySelector("summary") || row;
-      row.hidden = !name.textContent.toLowerCase().includes(want);
+      row.hidden = !row.querySelector(".name").textContent.toLowerCase().includes(typed.toLowerCase());
+      if (!row.hidden) found++;
     }
-  });
+    const none = typed !== "" && found === 0;
+    list.hidden = none;
+    nothing.textContent = !none ? "" : `Nothing here matches "${typed}". Check the spelling, or type fewer letters.`;
+  };
+  input.addEventListener("input", filter);
+  // Going back to this page can bring the typed words back without an event.
+  addEventListener("pageshow", filter);
   // Enter must not send the form while someone is still searching.
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
 }
@@ -23,6 +31,7 @@ const size = (n) => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 
 const selectAll = [...document.querySelectorAll("input[data-all]")];
 if (selectAll.length) {
   const boxes = (all) => [...document.querySelector(all.dataset.all).querySelectorAll("input[name]:not(:disabled)")];
+  const form = document.getElementById("choices");
   const show = () => {
     for (const all of selectAll) {
       // The checklist box starts ticked and is not a download, so it does not
@@ -33,6 +42,18 @@ if (selectAll.length) {
       all.checked = ticked > 0 && ticked === list.length;
       all.indeterminate = ticked > 0 && ticked < list.length;
     }
+    // Ticks can be out of sight in a closed part, so its heading counts them.
+    for (const count of document.querySelectorAll("[data-ticked]")) {
+      const n = count.closest("details").querySelectorAll("input[name=item]:checked").length;
+      count.textContent = n ? "(" + n + " chosen)" : "";
+    }
+    // A download listed under two topics is still downloaded once.
+    const items = new Map([...form.querySelectorAll("input[name=item]:checked")].map((box) => [box.value, Number(box.dataset.bytes)]));
+    const total = [...items.values()].reduce((sum, bytes) => sum + bytes, 0);
+    const parts = [];
+    if (items.size) parts.push(items.size + (items.size === 1 ? " download, " : " downloads, ") + size(total));
+    if (form.elements.checklist.checked) parts.push("checklist");
+    document.getElementById("chosen").textContent = parts.length ? "Chosen: " + parts.join(" and the ") : "Nothing chosen yet";
   };
   for (const all of selectAll) {
     all.closest(".selectall").hidden = false;
@@ -51,7 +72,7 @@ if (selectAll.length) {
       show();
     });
   }
-  document.getElementById("choices").addEventListener("change", show);
+  form.addEventListener("change", show);
   // Going back to this page can bring the ticks back without a change event.
   addEventListener("pageshow", show);
   show();
