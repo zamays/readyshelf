@@ -1,3 +1,5 @@
 # Public keys that ReadyShelf releases are signed with, one to a line. The
 # private keys are kept off GitHub. "go run ./tools/signrelease keygen" adds
 # them here. While there is no key, ReadyShelf has no "Update now" button.
+781uIvZkWjGU4bq+/5PUHlFSw1EPmtEUb6K4OZ7DiYs=  # main
+ihgnHDsKKF1JWAeX1xU3VT8lhMOpLlvan5sXrvEGB3Y=  # spare
