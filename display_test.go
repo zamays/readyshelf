@@ -282,6 +282,12 @@ func TestWarningsSaySo(t *testing.T) {
 			}
 		}
 	}
+	_, a, _ := newFake(t)
+	w := newWeb(a, 8090, 8091, false)
+	w.warning = "Warning: your Kiwix reader is old." // as it is said in the terminal
+	if home := w.page(t, "/"); !strings.Contains(home, "</strong> your Kiwix reader") {
+		t.Error("the warning about an old reader says Warning twice")
+	}
 	if found < 10 {
 		t.Errorf("only %d warnings found", found)
 	}

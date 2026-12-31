@@ -50,7 +50,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	books, _, offline := s.cached()
-	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: s.warning}
+	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: strings.TrimPrefix(s.warning, "Warning: ")}
 	s.mu.Lock()
 	d.ReaderError = s.readerError
 	s.mu.Unlock()
