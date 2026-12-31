@@ -43,8 +43,14 @@ button, .button { font: inherit; min-height: 2.75rem; padding: .5rem 1.1rem; bor
 .small { color: var(--soft); font-size: .9rem; }
 input[type=search], input[type=password], input[type=text], input[type=file], select { font: inherit; width: 100%; min-height: 2.75rem; padding: .4rem .6rem; border: 1px solid var(--soft); border-radius: .4rem; background: var(--bg); color: var(--fg); }
 .search { background: var(--panel); border: 1px solid var(--edge); padding: 1rem; border-radius: .5rem; display: grid; gap: .4rem; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; min-width: 0; } .row input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 .8rem; } .filters p { margin: .4rem 0; }
+.results { padding-left: 1.2rem; } .results li { margin: .8rem 0; } .results p { margin: .1rem 0; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0; }
 .shelf { list-style: none; padding: 0; }
 .shelf li { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.todo li { flex-wrap: wrap; gap: .4rem 1rem; } .todo li > div:first-child { flex: 1 1 16rem; }
+.does { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .shelf .small, .block { display: block; }
 .shelf li > a.small { flex: none; padding: .7rem 0 .7rem .7rem; }
 .open { font-weight: 600; font-size: 1.05rem; }

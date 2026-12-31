@@ -259,7 +259,7 @@ func TestButtonsNameTheirItem(t *testing.T) {
 		}
 	}
 	for _, action := range []string{"Continue", "Forget it"} {
-		if !regexp.MustCompile(`>` + action + `<span class="hidden">[^<]*maps_en_canada`).MatchString(home) {
+		if !regexp.MustCompile(`>` + action + `<span class="hidden">[^<]*Map: canada`).MatchString(home) {
 			t.Errorf("%q does not say which download", action)
 		}
 	}
