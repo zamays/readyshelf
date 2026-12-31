@@ -10,10 +10,10 @@ import (
 	"strings"
 )
 
-//go:embed plan.html
+//go:embed web/print/plan.html
 var planForm []byte
 
-//go:embed radio.html
+//go:embed web/print/radio.html
 var radioGuide []byte
 
 const (
