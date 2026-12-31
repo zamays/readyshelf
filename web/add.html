@@ -11,7 +11,6 @@
 
 <section id="wikipedia">
 <h2>Wikipedia</h2>
-<p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#wikipedia"> <span>Select all Wikipedia</span></label></p>
 <label class="filter" hidden>Find a language <input type="search" data-filter="#languages"></label>
 <div id="languages" class="scroll">
 {{range .Languages}}
@@ -57,5 +56,5 @@
 {{end}}
 
 {{define "choice"}}
-<label class="choice"><input type="checkbox" name="item" value="{{.Key}}"{{if .Installed}} disabled{{end}}> <span>{{.Label}} <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
+<label class="choice"><input type="checkbox" name="item" value="{{.Key}}" data-bytes="{{.Bytes}}"{{if .Installed}} disabled{{end}}> <span>{{.Label}} <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
 {{end}}

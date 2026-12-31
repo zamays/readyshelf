@@ -74,7 +74,8 @@ This step is optional. Downloads are in the `ReadyShelf` folder in your home
 folder (your user folder on Windows).
 
 **Your household plan is in that folder too.** If you have filled it in, copy
-`household-plan.html` somewhere else before you delete the folder.
+`household-plan.html` somewhere else before you delete the folder. Do the same
+with your own PDFs in its `manuals` folder.
 
 If you saved downloads to another drive or a folder you chose, delete them there
 as well.
@@ -87,7 +88,7 @@ the folder it is in, run:
 
 It lists what it found and asks before removing anything, then asks separately
 whether to delete your downloads, including those on connected drives. It keeps
-your household plan. Run `bash uninstall.sh --help` for the options.
+your household plan and your own manuals. Run `bash uninstall.sh --help` for the options.
 
 ## First test
 Add a small item (Wikipedia `cr`, without images). Turn Wi-Fi off, close

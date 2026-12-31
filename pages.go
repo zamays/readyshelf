@@ -118,6 +118,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 // choice is one thing that can be ticked on the Add page.
 type choice struct {
 	Key, Label, Size string
+	Bytes            int64 // for the total shown before ticking everything
 	Installed        bool
 	Version          string
 }
@@ -151,7 +152,7 @@ func (s *web) add(w http.ResponseWriter, r *http.Request) {
 	d := addData{First: len(l.Books) == 0}
 	entry := func(b Book, label string) choice {
 		old := l.Find(b.Key())
-		return choice{Key: b.Key(), Label: label, Size: humanSize(b.Size), Installed: old != nil && old.Version >= b.Version}
+		return choice{Key: b.Key(), Label: label, Size: humanSize(b.Size), Bytes: b.Size, Installed: old != nil && old.Version >= b.Version}
 	}
 	byKey := map[string]Book{}
 	byCode := map[string]*group{}
@@ -242,7 +243,8 @@ type reviewData struct {
 	Options          []folderOption // other places new downloads could go
 	Note             string
 	Checklist, Ready bool
-	Missing          int // chosen things Kiwix no longer offers
+	Missing          int      // chosen things Kiwix no longer offers
+	Warnings         []string // reasons to choose less; none of them stops a download
 }
 
 // plan works out whether the chosen downloads fit, one after another. New ones
@@ -311,6 +313,7 @@ func (s *web) plan(l *Library, books []Book, dest string, resume bool) reviewDat
 		}
 	}
 	d.Total = humanSize(total)
+	d.Warnings = s.tooMuch(l, books, total, dest)
 	return d
 }
 

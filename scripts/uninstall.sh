@@ -10,7 +10,8 @@
 #   scripts/uninstall.sh --yes        do not ask (keeps downloads without --data)
 #
 # Only files that ReadyShelf made are deleted, so other things in a library
-# folder stay. So does the household plan, which you may have filled in.
+# folder stay. So do your own manuals, and the household plan, which you may
+# have filled in.
 set -euo pipefail
 
 usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; }
@@ -201,10 +202,14 @@ if [ "$data" = yes ]; then
 		fi
 		[ "$folder" != "$dir" ] || run rm -f "$dir/library.json" "$dir/library.json.tmp" "$dir/admin.json" "$dir/.lock" \
 			"$dir/settings.json" "$dir/settings.json.tmp"
+		[ -n "$dry" ] || [ "$folder" != "$dir" ] || remove_if_empty "$dir/manuals"
 		[ -n "$dry" ] || remove_if_empty "$folder"
 	done
 	if [ -z "$dry" ] && [ -f "$dir/household-plan.html" ]; then
 		echo "Kept your household plan: $dir/household-plan.html"
+	fi
+	if [ -z "$dry" ] && [ -d "$dir/manuals" ]; then
+		echo "Kept your manuals: $dir/manuals"
 	fi
 elif [ -d "$dir" ]; then
 	echo "Kept your downloads in $dir"

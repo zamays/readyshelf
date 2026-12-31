@@ -1,0 +1,39 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+<p>Keep the manuals for your own things here, such as a furnace, generator, well pump, radio or car, so you can read them without the internet.</p>
+{{if .Items}}
+<ul class="shelf">
+{{range .Items}}
+  <li>
+    <div><a class="open" href="{{.Link}}">{{.Name}}</a> <span class="small">{{.Size}}</span></div>
+    {{if $v.Manager}}<a class="small" href="/manuals/remove?file={{.File}}">Delete<span class="hidden"> {{.Name}}</span></a>{{end}}
+  </li>
+{{end}}
+</ul>
+{{else}}
+<p>There are no manuals yet.</p>
+{{end}}
+{{if $v.Manager}}
+<h2>Add from this device</h2>
+<form method="post" action="/manuals/upload" enctype="multipart/form-data">
+  <input type="hidden" name="token" value="{{$v.Token}}">
+  <p><label for="upload-name">Name (optional)</label> <input id="upload-name" name="name" type="text" maxlength="150" placeholder="Furnace, brand and model"></p>
+  <div class="drop">
+    <p><label for="file"><strong>Drag and drop your PDF manuals here</strong>, or choose them. You can add several at once.</label></p>
+    <p class="small">ReadyShelf keeps its own copy. Your original file stays where it is.</p>
+    <input id="file" name="file" type="file" accept=".pdf,application/pdf" multiple required>
+  </div>
+  <div class="actions"><button>Add</button></div>
+</form>
+{{end}}
+
+<h2>Finding your manuals</h2>
+<ul>
+  <li>Find the model number first. It is usually on a label inside a door or panel, or on the back or underside.</li>
+  <li>Look on the maker's support or downloads page. Searching for the brand, the model number and "manual pdf" often finds it.</li>
+  <li>Sites such as ManualsLib can help with older items. Download from them in your web browser, then add the file above.</li>
+  <li>For a paper manual, scan it to one PDF with a phone, such as with Notes on an iPhone or Google Drive on Android.</li>
+</ul>
+{{if .Folder}}<p class="small">You can also copy PDFs into {{.Folder}} on the computer that runs ReadyShelf. Anyone who can open ReadyShelf can read these.</p>{{end}}
+{{end}}
+{{end}}
