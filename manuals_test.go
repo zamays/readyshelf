@@ -21,7 +21,7 @@ func TestManuals(t *testing.T) {
 		}
 	}
 	// The page made the folder.
-	write("manuals/Well pump #2?.PDF", "%PDF-pump")
+	write("manuals/Well pump #2 100%.PDF", "%PDF-pump")
 	write("manuals/furnace.pdf", "%PDF-furnace")
 	write("manuals/notes.txt", "not a manual")
 	write("manuals/._furnace.pdf", "Mac metadata")
@@ -29,8 +29,8 @@ func TestManuals(t *testing.T) {
 	linked := os.Symlink(a.path("secret.pdf"), a.path("manuals/link.pdf")) == nil // Windows may refuse
 
 	page := s.page(t, "/manuals")
-	pump := "/manuals/Well%20pump%20%232%3F.PDF"
-	if i, j := strings.Index(page, ">furnace<"), strings.Index(page, ">Well pump #2?<"); i < 0 || j < i {
+	pump := "/manuals/Well%20pump%20%232%20100%25.PDF"
+	if i, j := strings.Index(page, ">furnace<"), strings.Index(page, ">Well pump #2 100%<"); i < 0 || j < i {
 		t.Errorf("manuals missing or out of order:\n%s", page)
 	}
 	if !strings.Contains(page, "http://localhost:8091"+pump) {

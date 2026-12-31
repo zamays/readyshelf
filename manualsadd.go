@@ -102,7 +102,9 @@ func (a *App) storeManual(name string, src io.Reader) (string, error) {
 
 	manualNames.Lock()
 	defer manualNames.Unlock()
-	name = manualName(name)
+	// manualName leaves no separators. Cleaning from the root says so again in
+	// a way code scanners can check.
+	name = filepath.Clean("/" + manualName(name))[1:]
 	final := name + ".pdf"
 	for i := 2; ; i++ {
 		_, err := os.Lstat(filepath.Join(dir, final))
