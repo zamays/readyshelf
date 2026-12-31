@@ -6,16 +6,23 @@
 <p><a class="button" href="/add">Try again</a></p>
 {{else}}
 <p>Tick what you want. You will see the sizes and free space before anything is downloaded.</p>
+<nav aria-label="On this page">
+  <a href="#wikipedia">Wikipedia</a>
+  {{if .Topics}}<a href="#emergency">For an emergency</a>{{end}}
+  <a href="#offline-maps">Offline maps</a>
+  <a href="#checklist">Checklist</a>
+</nav>
 <form id="choices" method="get" action="/review">
 <p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#choices"> <span><strong>Select everything</strong> <span class="small">all sections below</span></span></label></p>
 
 <section id="wikipedia">
 <h2>Wikipedia</h2>
 <label class="filter" hidden>Find a language <input type="search" data-filter="#languages"></label>
+<p class="small" role="status" data-nothing="#languages"></p>
 <div id="languages" class="scroll">
 {{range .Languages}}
-  <details>
-    <summary>{{.Title}}</summary>
+  <details{{if .Open}} open{{end}}>
+    <summary><span class="name">{{.Title}}</span> <strong class="small" data-ticked></strong></summary>
     {{range .Choices}}{{template "choice" .}}{{end}}
   </details>
 {{end}}
@@ -23,38 +30,47 @@
 
 </section>
 
+{{if .Topics}}
 <section id="emergency">
 <h2>For an emergency</h2>
 <p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#emergency"> <span>Select all for an emergency</span></label></p>
 {{range .Topics}}
-<fieldset><legend>{{.Title}}</legend>{{with .Note}}<p class="small">{{.}}</p>{{end}}{{range .Choices}}{{template "choice" .}}{{end}}</fieldset>
+<details class="topic"{{if .Open}} open{{end}}>
+  <summary>{{.Title}} <span class="small">{{.Count}}</span> <strong class="small" data-ticked></strong></summary>
+  {{with .Note}}<p class="small">{{.}}</p>{{end}}
+  {{range .Choices}}{{template "choice" .}}{{end}}
+</details>
 {{end}}
 
 </section>
+{{end}}
 
 <section id="offline-maps">
 <h2>Offline maps</h2>
 <p class="selectall" hidden><label class="choice"><input type="checkbox" data-all="#offline-maps"> <span>Select all offline maps</span></label></p>
 {{with .World}}{{template "choice" .}}{{end}}
 {{if .Maps}}
-<details>
-  <summary>One country or region instead</summary>
+<details{{if .MapsOpen}} open{{end}}>
+  <summary>One country or region instead <span class="small">{{len .Maps}} to choose from</span> <strong class="small" data-ticked></strong></summary>
   <label class="filter" hidden>Find a place <input type="search" data-filter="#maps"></label>
+  <p class="small" role="status" data-nothing="#maps"></p>
   <div id="maps" class="scroll">{{range .Maps}}{{template "choice" .}}{{end}}</div>
 </details>
 {{end}}
 
 </section>
 
+<section id="checklist">
 <h2>Checklist</h2>
-<label class="choice"><input type="checkbox" name="checklist" value="1"{{if .First}} checked{{end}}> <span>Save the official Canadian checklist (PDF) and a blank household plan</span></label>
+<label class="choice"><input type="checkbox" name="checklist" value="1"{{if .Checklist}} checked{{end}}> <span>Save the official Canadian checklist (PDF) and a blank household plan</span></label>
+</section>
 
-<div class="actions sticky"><button>Review</button></div>
+<div class="actions sticky"><button>Review</button> <p id="chosen" role="status"></p></div>
 </form>
 {{end}}
 {{end}}
 {{end}}
 
 {{define "choice"}}
-<label class="choice"><input type="checkbox" name="item" value="{{.Key}}" data-bytes="{{.Bytes}}"{{if .Installed}} disabled{{end}}> <span>{{.Label}} <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
+<label class="choice"><input type="checkbox" name="item" value="{{.Key}}" data-bytes="{{.Bytes}}"{{if .Installed}} disabled{{else if .Chosen}} checked{{end}}> <span><span class="name">{{.Label}}</span> <span class="small">{{.Size}}{{if .Version}}, dated {{slice .Version 0 7}}{{end}}{{if .Installed}}, already in your library{{end}}</span></span></label>
 {{end}}

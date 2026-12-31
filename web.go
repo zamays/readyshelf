@@ -4,6 +4,7 @@ package main
 // anything that changes the library goes through guard.
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
@@ -299,7 +300,19 @@ func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, t
 }
 
 func (s *web) message(w http.ResponseWriter, r *http.Request, status int, title, text string) {
-	s.render(w, r, status, "message", title, text)
+	s.messageWith(w, r, status, title, text, "", "")
+}
+
+// messageWith also links to where the visitor can put it right.
+func (s *web) messageWith(w http.ResponseWriter, r *http.Request, status int, title, text, link, label string) {
+	s.render(w, r, status, "message", title, struct{ Text, Link, Label string }{text, link, label})
+}
+
+// printable adds a way back to a page made for printing. The copies saved in
+// the library folder do not get it: there it would lead nowhere.
+func printable(page []byte) []byte {
+	page = bytes.Replace(page, []byte("</style>"), []byte("  .back a { display: inline-block; padding: 3mm 0; color: #0b5c8a; }\n  @media print { .back { display: none; } }\n</style>"), 1)
+	return bytes.Replace(page, []byte("<body>"), []byte("<body>\n<p class=\"back\"><a href=\"/\">Back to your library</a></p>"), 1)
 }
 
 func (s *web) handler() http.Handler {
@@ -327,12 +340,12 @@ func (s *web) handler() http.Handler {
 	mux.HandleFunc("GET /plan", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(planForm)
+		w.Write(printable(planForm))
 	})
 	mux.HandleFunc("GET /radio", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(radioGuide)
+		w.Write(printable(radioGuide))
 	})
 	// Bookmarks from earlier versions, when content was on this port.
 	for _, path := range []string{"GET /viewer", "GET /content/"} {

@@ -1,4 +1,5 @@
 {{define "content"}}
-<p>{{.Data}}</p>
-<p><a href="/">Back to your library</a></p>
+<p>{{.Data.Text}}</p>
+{{with .Data.Link}}<p><a class="button" href="{{.}}">{{$.Data.Label}}</a></p>
+{{end}}<p><a href="/">Back to your library</a></p>
 {{end}}

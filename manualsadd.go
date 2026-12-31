@@ -169,9 +169,9 @@ func (s *web) uploadManuals(w http.ResponseWriter, r *http.Request) {
 	io.Copy(io.Discard, r.Body)
 	switch {
 	case len(failed) > 0:
-		s.message(w, r, 400, "Not everything was added", fmt.Sprintf("Added: %d. %s.", saved, strings.Join(failed, "; ")))
+		s.messageWith(w, r, 400, "Not everything was added", fmt.Sprintf("Added: %d. %s.", saved, strings.Join(failed, "; ")), "/manuals", "Back to My manuals")
 	case saved == 0:
-		s.message(w, r, 200, "Nothing chosen", "Go back and choose a PDF file.")
+		s.messageWith(w, r, 200, "Nothing chosen", "Choose a PDF file, then press Add.", "/manuals", "Choose a file")
 	default:
 		http.Redirect(w, r, "/manuals", http.StatusSeeOther)
 	}

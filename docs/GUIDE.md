@@ -9,7 +9,9 @@ Install it first: [INSTALL.md](INSTALL.md).
 ## Choose what to keep
 1. Open ReadyShelf. It appears in your web browser.
 2. Press **Choose what to download** (later: **Add**).
-3. Tick what you want:
+3. Tick what you want. The links at the top lead to each part of the page.
+   Press a topic to open it. The number and total size of what you have chosen
+   stay at the bottom, beside **Review**.
    - **Wikipedia** in your language. "Without images" is much smaller.
      "Introductions only" is smallest.
    - **For an emergency:** first aid, water and food, homesteading, repairs,
@@ -21,8 +23,9 @@ Install it first: [INSTALL.md](INSTALL.md).
    - **Checklist and household plan.**
 4. Press **Review**, check the size against your free space, then **Start
    downloading**. Read any warning there: one edition of Wikipedia per language
-   is enough, and the whole-world map already includes each country. To save somewhere else, such as an external drive, choose it
-   under **Save to** first.
+   is enough, and the whole-world map already includes each country. To save
+   somewhere else, such as an external drive, choose it under **Save to**
+   first.
 
 Large downloads can take hours. You may close the browser page, but leave
 ReadyShelf running. If something stops it, open it again and press **Continue**.
