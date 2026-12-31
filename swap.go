@@ -124,9 +124,26 @@ func programFile(name string) bool {
 func swap(s stagedUpdate, setup func(installer, dir string) error) (undo func() error, err error) {
 	in := s.in
 	prev := in.previousDir()
-	if err := os.RemoveAll(prev); err != nil {
+	// The version kept until now is set aside, and put back if this fails.
+	aside := prev + "-old"
+	if err := os.RemoveAll(aside); err != nil {
 		return nil, err
 	}
+	if _, statErr := os.Lstat(prev); statErr == nil {
+		if err := move(prev, aside); err != nil {
+			return nil, err
+		}
+	}
+	defer func() {
+		if err == nil {
+			os.RemoveAll(aside)
+			return
+		}
+		os.Remove(prev) // only if empty
+		if _, statErr := os.Lstat(aside); statErr == nil {
+			err = errors.Join(err, move(aside, prev))
+		}
+	}()
 	var done moves
 	fail := func(err error) (func() error, error) { return nil, errors.Join(err, done.undo()) }
 	switch in.kind {

@@ -202,10 +202,12 @@ func (a *App) waitUntilStarted(ctx context.Context, c *childProcess, p *pendingU
 			problem = fmt.Errorf("it says it is version %s", version)
 			continue
 		}
-		answered = true
 		if status, _, _ := get(port, "/"); status != http.StatusOK {
 			problem = errors.New("its home page does not open")
-		} else if status, _, _ := get(port+1, "/"); p.needReader && (status == 0 || status >= 500) {
+			continue
+		}
+		answered = true // closing it from here on is someone's choice
+		if status, _, _ := get(port+1, "/"); p.needReader && (status == 0 || status >= 500) {
 			problem = errors.New("the library reader did not start")
 		} else {
 			return nil

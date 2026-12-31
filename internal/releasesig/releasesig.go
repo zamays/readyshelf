@@ -4,8 +4,6 @@
 package releasesig
 
 import (
-	"bufio"
-	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ed25519"
@@ -52,14 +50,12 @@ func Verify(keys []ed25519.PublicKey, sums, signature []byte) bool {
 // Sums reads the output of sha256sum: the checksum of each file by name.
 func Sums(data []byte) map[string]string {
 	out := map[string]string{}
-	lines := bufio.NewScanner(bytes.NewReader(data))
-	for lines.Scan() {
-		f := strings.Fields(lines.Text())
-		if len(f) != 2 {
-			continue
-		}
-		if b, err := hex.DecodeString(f[0]); err == nil && len(b) == sha256.Size {
-			out[strings.TrimPrefix(f[1], "*")] = f[0]
+	for _, line := range strings.Split(string(data), "\n") {
+		// The name is everything after the checksum, spaces and all.
+		sum, name, _ := strings.Cut(strings.TrimRight(line, "\r"), " ")
+		name = strings.TrimPrefix(strings.TrimPrefix(name, " "), "*")
+		if b, err := hex.DecodeString(sum); err == nil && len(b) == sha256.Size && name != "" {
+			out[name] = sum
 		}
 	}
 	return out
@@ -87,7 +83,10 @@ type keyFile struct {
 	Sealed     []byte `json:"sealed"`
 }
 
-const iterations = 600_000
+const (
+	iterations    = 600_000
+	maxIterations = 10_000_000 // a damaged file must not take hours to refuse
+)
 
 func seal(passphrase string, salt []byte, n int) (cipher.AEAD, error) {
 	key, err := pbkdf2.Key(sha256.New, passphrase, salt, n, 32)
@@ -122,7 +121,7 @@ func NewKey(passphrase string) (public ed25519.PublicKey, file []byte, err error
 // OpenKey reads a file made by NewKey.
 func OpenKey(file []byte, passphrase string) (ed25519.PrivateKey, error) {
 	var k keyFile
-	if err := json.Unmarshal(file, &k); err != nil || k.Iterations <= 0 || len(k.Sealed) == 0 {
+	if err := json.Unmarshal(file, &k); err != nil || k.Iterations <= 0 || k.Iterations > maxIterations || len(k.Sealed) == 0 {
 		return nil, errors.New("this is not a ReadyShelf signing key")
 	}
 	gcm, err := seal(passphrase, k.Salt, k.Iterations)

@@ -76,7 +76,7 @@ if [ "$os" = Darwin ]; then
 	for app in "$root/Applications/ReadyShelf.app" "$HOME/Applications/ReadyShelf.app"; do
 		[ ! -d "$app" ] || apps+="$app"$'\n'
 		# Kept beside it by "Update now": the version before, and a download.
-		for kept in "${app%/*}"/.ReadyShelf-{previous,update,update-swap}; do
+		for kept in "${app%/*}"/.ReadyShelf-{previous,previous-old,update,update-swap}; do
 			[ ! -d "$kept" ] || apps+="$kept"$'\n'
 		done
 	done

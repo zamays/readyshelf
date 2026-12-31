@@ -51,6 +51,7 @@ Section "Uninstall"
   Delete "$INSTDIR\LICENSE"
   ; Kept by "Update now": the version before, and a download.
   RMDir /r "$INSTDIR\previous"
+  RMDir /r "$INSTDIR\previous-old"
   RMDir /r "$INSTDIR\update"
   RMDir /r "$INSTDIR\update-swap"
   RMDir "$INSTDIR"

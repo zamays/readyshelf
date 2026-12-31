@@ -105,19 +105,29 @@ func keygen(in *bufio.Reader, dir string) error {
 		return errors.New("too short, or the two did not match; nothing was made")
 	}
 	added := ""
+	// Keys that were not recorded are of no use, and would stop the next try.
+	var made []string
+	recorded := false
+	defer func() {
+		if !recorded {
+			for _, path := range made {
+				os.Remove(path)
+			}
+		}
+	}()
 	for _, name := range []string{"main", "spare"} {
 		public, file, err := releasesig.NewKey(first)
 		if err != nil {
 			return err
 		}
-		f, err := os.OpenFile(filepath.Join(dir, name+".key"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		path := filepath.Join(dir, name+".key")
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err != nil {
 			return err
 		}
-		if _, err := f.Write(file); err != nil {
-			return err
-		}
-		if err := f.Close(); err != nil {
+		made = append(made, path)
+		_, err = f.Write(file)
+		if err := errors.Join(err, f.Close()); err != nil {
 			return err
 		}
 		added += base64.StdEncoding.EncodeToString(public) + "  # " + name + "\n"
@@ -125,6 +135,7 @@ func keygen(in *bufio.Reader, dir string) error {
 	if err := os.WriteFile(publicKeys, append(old, added...), 0o644); err != nil {
 		return err
 	}
+	recorded = true
 	fmt.Printf(`
 Done. Now:
  1. Commit %s. It holds only the public keys.

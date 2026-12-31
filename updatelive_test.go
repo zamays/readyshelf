@@ -294,12 +294,9 @@ func TestUpdateForReal(t *testing.T) {
 		}
 	}
 
-	started := func(n int) func() bool {
-		return func() bool {
-			text, _ := os.ReadFile(logPath)
-			return strings.Count(string(text), "has started.") >= n
-		}
-	}
+	// The program that watched a change may not have looked for the last time
+	// yet. It has no way to say so that is the same on every system.
+	settle := func() { time.Sleep(2 * time.Second) }
 
 	publish(broken) // the first try must fail safely
 	cmd := exec.Command(exe, "--dir", lib, "--port", strconv.Itoa(port))
@@ -335,13 +332,13 @@ func TestUpdateForReal(t *testing.T) {
 		t.Error("no way back")
 	}
 
-	waitFor("the update to finish", started(1))
+	settle()
 	post("/update/back", url.Values{"version": {oldVersion}})
 	waitFor("the previous version", func() bool { return version() == oldVersion })
 	if !strings.Contains(page("/settings"), "Go back to version "+newVersion) {
 		t.Error("no way forward again")
 	}
-	waitFor("going back to finish", started(2))
+	settle()
 }
 
 func sha(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }

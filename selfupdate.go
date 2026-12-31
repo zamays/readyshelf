@@ -291,6 +291,9 @@ func (a *App) prepare(ctx context.Context, r *release) (stagedUpdate, error) {
 	if err != nil {
 		return s, err
 	}
+	if in.kind == linuxDeb {
+		return s, errors.New("this installation is updated with a command")
+	}
 	dir := in.stagingDir()
 	if err := os.RemoveAll(dir); err != nil {
 		return s, err
@@ -318,8 +321,6 @@ func (a *App) prepare(ctx context.Context, r *release) (stagedUpdate, error) {
 		}
 	case macApp:
 		s.path, err = a.prepareApp(ctx, r, file, dir)
-	default:
-		err = errors.New("this installation is updated with a command")
 	}
 	ok = err == nil
 	return s, err

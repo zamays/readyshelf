@@ -37,3 +37,15 @@ func TestSignAndVerify(t *testing.T) {
 		t.Errorf("checksum %q", got)
 	}
 }
+
+func TestSumsAndKeyFileLimits(t *testing.T) {
+	sum := strings.Repeat("a", 64)
+	got := Sums([]byte(strings.Repeat("x", 70_000) + "\n" + sum + "  Ready Shelf.dmg\r\n" + sum + " *b.exe\n"))
+	if len(got) != 2 || got["Ready Shelf.dmg"] != sum || got["b.exe"] != sum {
+		t.Errorf("checksums %q", got)
+	}
+	_, err := OpenKey([]byte(`{"iterations":10000001,"sealed":"AAAA"}`), "x")
+	if err == nil || !strings.Contains(err.Error(), "not a ReadyShelf signing key") {
+		t.Errorf("too many iterations: %v", err)
+	}
+}

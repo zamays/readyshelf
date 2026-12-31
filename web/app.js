@@ -112,12 +112,15 @@ if (job && job.dataset.running !== "true") setTimeout(() => say(document.getElem
 const restarted = async () => {
   say("ReadyShelf is restarting.");
   let gone = false;
+  let same = 0;
   for (;;) {
     await new Promise((done) => setTimeout(done, 1000));
     try {
       const answer = await fetch("/ping", { cache: "no-store" });
       // Another version, or the same one again because the change did not work.
-      if (answer.headers.get("Readyshelf-Version") !== job.dataset.version || gone) return location.replace("/");
+      // A restart can be too quick to be seen, so half a minute of answers
+      // counts as well.
+      if (answer.headers.get("Readyshelf-Version") !== job.dataset.version || gone || ++same > 30) return location.replace("/");
     } catch {
       gone = true;
     }

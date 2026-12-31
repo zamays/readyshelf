@@ -6,12 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -394,4 +397,52 @@ func TestSavedResultIsOnlyShownWhileTrue(t *testing.T) {
 
 func waitFor(release chan struct{}) func(context.Context, *App) error {
 	return func(context.Context, *App) error { <-release; return nil }
+}
+
+// A debian package is never unpacked over: nothing may be made beside
+// /usr/bin/readyshelf before that is said.
+func TestPackageIsNotPrepared(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("only Linux has the package")
+	}
+	s, _ := updatable(t)
+	a := s.a
+	a.exe = debBinary
+	_, err := a.prepare(t.Context(), &release{Tag: "v9.9.9"})
+	if err == nil || !strings.Contains(err.Error(), "with a command") {
+		t.Errorf("prepare: %v", err)
+	}
+}
+
+func TestHomePageThatFailsIsNotAStart(t *testing.T) {
+	c := &childProcess{exited: make(chan error, 1)}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/ping" {
+			w.Header().Set(versionHeader, "9.9.9")
+			io.WriteString(w, pingReply)
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+		c.exited <- nil // it then closes without an error
+	}))
+	defer server.Close()
+	_, text, err := net.SplitHostPort(server.Listener.Addr().String())
+	must(t, err)
+	port, err := strconv.Atoi(text)
+	must(t, err)
+	a := &App{}
+	p := &pendingUpdate{staged: stagedUpdate{version: "9.9.9"}}
+	if a.waitUntilStarted(t.Context(), c, p, port) == nil {
+		t.Error("counted as started")
+	}
+}
+
+func TestFailedSwapKeepsTheEarlierVersion(t *testing.T) {
+	root := tree(t, map[string]string{"readyshelf": "now", "previous/readyshelf": "before"})
+	in := installation{kind: unpacked, root: root, exe: filepath.Join(root, "readyshelf")}
+	if _, err := swap(stagedUpdate{in: in, path: filepath.Join(root, "nothing-there")}, nil); err == nil {
+		t.Fatal("swapped nothing")
+	}
+	wantText(t, filepath.Join(root, "readyshelf"), "now")
+	wantText(t, filepath.Join(root, "previous", "readyshelf"), "before")
 }
