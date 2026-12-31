@@ -1,46 +1,15 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
 {{if .Job.Running}}<p class="notice" role="status">{{.Job.Title}} is in progress. {{if $v.Manager}}<a href="/status">See progress</a>{{end}}</p>{{end}}
-{{if .Warning}}<p class="notice warn">{{.Warning}}</p>{{end}}
-{{if .ReaderError}}<p class="notice warn">{{.ReaderError}}</p>{{end}}
+{{if .Warning}}<p class="notice warn"><strong>Warning:</strong> {{.Warning}}</p>{{end}}
+{{if .ReaderError}}<p class="notice warn"><strong>Warning:</strong> {{.ReaderError}}</p>{{end}}
 
-{{with .Release}}
-<section class="notice" aria-label="New version of ReadyShelf">
-  <p><strong>ReadyShelf {{.Name}}</strong> is available. Close ReadyShelf before you install it.</p>
-  <div class="actions"><a class="button" href="{{.Link}}">Download it</a></div>
-</section>
-{{end}}
-
-{{range .Updates}}
-<section class="notice" aria-label="Update available">
-  <p><strong>{{.Label}}</strong> has a newer version ({{.Version}}, {{.Size}}).</p>
-  {{if $v.Manager}}<div class="actions">
-    <a class="button" href="/review?item={{.Key}}">Update</a>
-    <form method="post" action="/later"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="quiet">Not now</button></form>
-    <form method="post" action="/skip"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="quiet">Skip this version</button></form>
-  </div>{{end}}
-</section>
-{{end}}
-
-{{if and .Pending $v.Manager}}{{range .Pending}}
-<section class="notice" aria-label="Unfinished download">
-  <p>A download did not finish: <strong>{{.}}</strong></p>
-  <div class="actions">
-    <a class="button" href="/review?item={{.}}">Continue</a>
-    <form method="post" action="/forget"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.}}"><button class="quiet">Forget it</button></form>
-  </div>
-</section>
-{{end}}{{end}}
-
-{{if .Searchable}}
+{{if .CanSearch}}
 <form class="search" role="search" method="get" action="/search">
-  <label for="q">Search for</label>
-  <input id="q" name="q" type="search" required>
-  <label for="book">in</label>
-  <select id="book" name="book">{{range .Searchable}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select>
-  <button>Search</button>
+  {{template "searchbox" ""}}
 </form>
 {{end}}
+{{if .News}}<p><a href="#updates">{{.News}}</a></p>{{end}}
 
 {{if .Items}}
 <ul class="shelf">
@@ -70,6 +39,37 @@
 </div>
 {{end}}
 {{if .Offline}}<p class="small">Could not check for newer versions (no internet?). Everything here still works.</p>{{end}}
+
+{{if .News}}
+<h2 id="updates">Updates and unfinished downloads</h2>
+<ul class="shelf todo">
+{{with .Release}}
+  <li>
+    <div><strong>ReadyShelf {{.Name}}</strong> is available. <span class="small">Close ReadyShelf before you install it.</span></div>
+    <div class="does"><a class="button" href="{{.Link}}">Download it<span class="hidden">: ReadyShelf {{.Name}}</span></a></div>
+  </li>
+{{end}}
+{{range .Updates}}
+  <li>
+    <div><strong>{{.Label}}</strong> has a newer version. <span class="small">{{.Size}}, {{.Version}}</span></div>
+    {{if $v.Manager}}<div class="does">
+      <a class="button" href="/review?item={{.Key}}">Update<span class="hidden"> {{.Label}}</span></a>
+      <form method="post" action="/later"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="link">Not now<span class="hidden">: {{.Label}}</span></button></form>
+      <form method="post" action="/skip"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Key}}"><input type="hidden" name="version" value="{{.Version}}"><button class="link">Skip this version<span class="hidden"> of {{.Label}}</span></button></form>
+    </div>{{end}}
+  </li>
+{{end}}
+{{range .Pending}}
+  <li>
+    <div><strong>{{.Label}}</strong> did not finish downloading.</div>
+    <div class="does">
+      <a class="button" href="/review?item={{.Value}}">Continue<span class="hidden"> {{.Label}}</span></a>
+      <form method="post" action="/forget"><input type="hidden" name="token" value="{{$v.Token}}"><input type="hidden" name="item" value="{{.Value}}"><button class="link">Forget it<span class="hidden">: {{.Label}}</span></button></form>
+    </div>
+  </li>
+{{end}}
+</ul>
+{{end}}
 
 <h2>Be prepared</h2>
 <ul>

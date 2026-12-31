@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
-{{if .Saved}}<p class="notice" role="status">Saved.</p>{{end}}
+{{if or .Saved .DisplaySaved}}<p class="notice" role="status">Saved.</p>{{end}}
 {{if .Checked}}
 <div class="notice" role="status">
   {{if .TestBuild}}<p>This is a test build, so it does not check for a newer ReadyShelf.</p>
@@ -13,6 +13,20 @@
 </div>
 {{end}}
 
+{{if .DisplayRefused}}<p class="notice warn"><strong>Warning:</strong> Your browser did not keep this. Allow cookies for this address, then try again.</p>{{end}}
+
+<h2>Display</h2>
+<p>These apply to this device only. They change ReadyShelf's own pages, not the articles, maps and pages to print.</p>
+<form method="post" action="/display">
+  {{range .Choices}}{{$now := index $v.Display .Name}}
+  <p><label for="{{.Name}}">{{.Label}}</label>
+  <select id="{{.Name}}" name="{{.Name}}"{{if .Note}} aria-describedby="{{.Name}}-note"{{end}}>{{range .Options}}<option value="{{.Value}}"{{if eq .Value $now}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{if .Note}}<span class="small block" id="{{.Name}}-note">{{.Note}}</span>{{end}}</p>
+  {{end}}
+  <div class="actions"><button>Save display</button></div>
+</form>
+
+{{if $v.Manager}}
 <h2>Updates</h2>
 <form method="post" action="/settings">
   <input type="hidden" name="token" value="{{$v.Token}}">
@@ -21,7 +35,7 @@
       <span class="small block">Asks GitHub about ReadyShelf, and Kiwix about your downloads. Nothing is installed without your yes.</span></span></label>
   <label class="choice"><input type="checkbox" name="prereleases" value="1" {{if .Prereleases}}checked{{end}} aria-describedby="prerelease-warning">
     <span>Tell me about pre-release versions</span></label>
-  <p class="notice warn" id="prerelease-warning">Pre-releases are early versions for testing. They may have bugs or stop working, including when you are offline and need them. Leave this off on a computer you rely on in an emergency.</p>
+  <p class="notice warn" id="prerelease-warning"><strong>Warning:</strong> Pre-releases are early versions for testing. They may have bugs or stop working, including when you are offline and need them. Leave this off on a computer you rely on in an emergency.</p>
   <div class="actions"><button>Save</button> <button class="quiet" formaction="/check-now">Check now</button></div>
 </form>
 
@@ -32,6 +46,7 @@
   <input type="hidden" name="token" value="{{$v.Token}}">
   <button class="quiet">Show skipped updates again</button>
 </form>
+{{end}}
 {{end}}
 {{end}}
 {{end}}

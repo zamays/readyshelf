@@ -1,0 +1,72 @@
+{{define "content"}}
+{{$v := .}}{{with .Data}}
+<form class="search" role="search" method="get" action="/search">
+  {{template "searchbox" .Query}}
+  <div class="filters">{{range .Filters}}{{template "filter" .}}{{end}}</div>
+</form>
+
+{{if .Query}}
+{{if .NotReady}}<p class="notice warn"><strong>Warning:</strong> Your downloads could not be searched. The library restarts for a few seconds after a change: wait, then search again.</p>{{end}}
+{{if not .Found}}
+<p role="status">Nothing found for <strong>{{.Query}}</strong>{{if or .Failed .NotReady}} in what could be searched{{end}}.</p>
+<ul>
+  {{if .ManyWords}}<li>A page must have every word you type. Try fewer words.</li>{{end}}
+  <li>Check the spelling, or try another word for the same thing.</li>
+  {{if .Filtered}}<li><a href="{{.Clear}}">Search everything instead</a></li>{{end}}
+</ul>
+{{end}}
+
+{{if .Pages}}
+<h2>In ReadyShelf's own pages</h2>
+<ul>{{range .Pages}}<li><a href="{{.Link}}">{{.Label}}</a></li>{{end}}</ul>
+{{end}}
+
+{{if .Names}}
+<h2>Matching names</h2>
+<ul>{{range .Names}}<li>{{if .Link}}<a href="{{.Link}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}{{if .Note}} <span class="small">{{.Note}}</span>{{end}}</li>{{end}}</ul>
+{{if .MoreNames}}<p class="small">And {{.MoreNames}} more. Type more words to see fewer.</p>{{end}}
+{{end}}
+
+{{if .Groups}}
+<h2>Inside your downloads</h2>
+{{if .Others}}<p class="small">Results from {{len .Groups}} downloads. <a href="#others">{{len .Others}} more also have results</a>.</p>{{end}}
+{{$one := .One}}
+{{range .Groups}}
+<section>
+<h3>{{.Label}}</h3>
+{{if $one}}<p class="small">{{if .TitlesOnly}}Page titles only.{{else}}{{$v.Data.From}} to {{$v.Data.To}} of about {{.Total}} pages.{{end}} <a href="{{$v.Data.Clear}}">Search everything instead</a></p>{{end}}
+<ul class="results">
+{{range .Results}}
+  <li><a href="{{.Link}}">{{.Title}}</a>
+  {{if .Excerpt}}<p>{{range .Excerpt}}{{if .Hit}}<b>{{.Text}}</b>{{else}}{{.Text}}{{end}}{{end}}</p>{{end}}</li>
+{{end}}
+</ul>
+{{if and (not $one) (gt .Total (len .Results))}}<p><a href="{{.More}}">More from this download<span class="hidden">, {{.Label}}</span>{{if not .TitlesOnly}} (about {{.Total}} pages){{end}}</a></p>{{end}}
+</section>
+{{end}}
+{{if or .Prev .Next}}<nav class="actions" aria-label="More results">{{if .Prev}}<a class="button quiet" href="{{.Prev}}">Previous</a>{{end}}{{if .Next}} <a class="button quiet" href="{{.Next}}">Next</a>{{end}}</nav>{{end}}
+{{end}}
+
+{{if .Others}}
+<h2 id="others">Also found in</h2>
+<ul>{{range .Others}}<li><a href="{{.More}}">{{.Label}}</a>{{if not .TitlesOnly}} <span class="small">about {{.Total}} pages</span>{{end}}</li>{{end}}</ul>
+{{end}}
+
+{{if .Failed}}
+<p class="notice warn"><strong>Warning:</strong> These took too long or did not answer, so results are missing. Search one by itself to give it more time:</p>
+<ul>{{range .Failed}}<li><a href="{{.More}}">{{.Label}}</a></li>{{end}}</ul>
+{{end}}
+
+<h2>What was searched</h2>
+<ul>
+  {{if .Full}}<li>Everything in {{.Full}} {{if eq .Full 1}}download{{else}}downloads{{end}}.</li>{{end}}
+  {{if .TitlesOnly}}<li>Page titles only, not the text inside: {{join .TitlesOnly}}.</li>{{end}}
+  {{if .NamesOnly}}<li>Names only, not the text inside: {{join .NamesOnly}}.</li>{{end}}
+  {{if .Absent}}<li>Not searched, because the drive is not connected or the file cannot be opened: {{join .Absent}}.</li>{{end}}
+  <li>Maps have their own search box: open the map to find a place.</li>
+</ul>
+{{else}}
+<p>Type one or more words. The search looks in your downloads, the names of your manuals, and ReadyShelf's own pages.</p>
+{{end}}
+{{end}}
+{{end}}

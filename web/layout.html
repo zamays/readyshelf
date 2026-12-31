@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{{with .Display}}{{with .colors}} data-colors="{{.}}"{{end}}{{with .text}} data-text="{{.}}"{{end}}{{with .spacing}} data-spacing="{{.}}"{{end}}{{with .font}} data-font="{{.}}"{{end}}{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,11 +18,11 @@
     <span class="small">{{if ne .Version "dev"}}v{{end}}{{.Version}}</span>
   </div>
   <nav aria-label="Main">
-    <a href="/">Library</a>
-    {{if .Manager}}<a href="/add">Add</a> <a href="/status">Progress</a>{{end}}
-    <a href="/checklist">Prepare</a>
-    {{if .Manager}}<a href="/settings">Settings</a>{{end}}
-    {{if .CanSignIn}}<a href="/signin">Sign in</a>{{end}}
+    <a href="/"{{if eq .Page "home"}} aria-current="page"{{end}}>Library</a>
+    {{if .Manager}}<a href="/add"{{if eq .Page "add"}} aria-current="page"{{end}}>Add</a> <a href="/status"{{if eq .Page "status"}} aria-current="page"{{end}}>Progress</a>{{end}}
+    <a href="/checklist"{{if eq .Page "checklist"}} aria-current="page"{{end}}>Prepare</a>
+    <a href="/settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>Settings</a>
+    {{if .CanSignIn}}<a href="/signin"{{if eq .Page "signin"}} aria-current="page"{{end}}>Sign in</a>{{end}}
     {{if .SignedIn}}<form method="post" action="/signout"><button class="link">Sign out</button></form>{{end}}
   </nav>
 </header>

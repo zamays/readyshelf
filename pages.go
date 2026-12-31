@@ -28,8 +28,8 @@ type updateNotice struct{ Key, Label, Version, Size string }
 type homeData struct {
 	Items                []shelfItem
 	Updates              []updateNotice
-	Pending              []string
-	Searchable           []shelfItem
+	Pending              []option // unfinished downloads
+	CanSearch            bool
 	Job                  jobStatus
 	Offline, PDF         bool
 	Warning, ReaderError string
@@ -38,23 +38,32 @@ type homeData struct {
 	Elsewhere            bool // some items are in other folders
 	CanQuit, AddFolder   bool
 	Release              *releaseLink // a newer ReadyShelf
+	News                 string       // says what waits further down the page
 }
 
-func (s *web) home(w http.ResponseWriter, r *http.Request) {
-	l, err := s.a.LoadLibrary()
-	if err != nil {
-		s.message(w, r, 500, "Problem", err.Error())
-		return
+func news(d homeData) string {
+	var parts []string
+	updates := len(d.Updates)
+	if d.Release != nil {
+		updates++
 	}
-	books, _, offline := s.cached()
-	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: s.warning}
-	s.mu.Lock()
-	d.ReaderError = s.readerError
-	s.mu.Unlock()
-	_, err = os.Stat(s.a.path(checklistFile))
-	d.PDF = err == nil
+	if updates == 1 {
+		parts = append(parts, "1 update available")
+	} else if updates > 1 {
+		parts = append(parts, fmt.Sprintf("%d updates available", updates))
+	}
+	if n := len(d.Pending); n == 1 {
+		parts = append(parts, "1 unfinished download")
+	} else if n > 1 {
+		parts = append(parts, fmt.Sprintf("%d unfinished downloads", n))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// shelf describes each download, in the order of the library.
+func (s *web) shelf(r *http.Request, l *Library, manages bool) []shelfItem {
 	content := s.address(r, s.contentPort)
-	_, manages := s.guard.manager(r)
+	var out []shelfItem
 	for _, b := range l.Books {
 		name, connected := s.a.locate(l, b)
 		_, err := os.Stat(name)
@@ -65,29 +74,48 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			item.Link = content + guidePath + b.Key() + ".pdf"
 		}
 		if manages && b.Folder != "" {
-			item.Folder, d.Elsewhere = l.Folders[b.Folder], true
+			item.Folder = l.Folders[b.Folder]
 			if item.Away && local(r) {
 				item.Find = b.Folder
 			}
 		}
-		d.Items = append(d.Items, item)
-		if item.Searchable {
-			d.Searchable = append(d.Searchable, item)
-		}
+		out = append(out, item)
 	}
-	// Wikipedia first: it is what most searches are for.
-	sort.SliceStable(d.Searchable, func(i, j int) bool {
-		return strings.HasPrefix(d.Searchable[i].Key, "wikipedia_") && !strings.HasPrefix(d.Searchable[j].Key, "wikipedia_")
-	})
+	return out
+}
+
+func (s *web) home(w http.ResponseWriter, r *http.Request) {
+	if look, saved := readDisplay(r); saved {
+		look.save(w) // so it does not run out on a device still in use
+	}
+	l, err := s.a.LoadLibrary()
+	if err != nil {
+		s.message(w, r, 500, "Problem", err.Error())
+		return
+	}
+	books, _, offline := s.cached()
+	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: strings.TrimPrefix(s.warning, "Warning: ")}
+	s.mu.Lock()
+	d.ReaderError = s.readerError
+	s.mu.Unlock()
+	_, err = os.Stat(s.a.path(checklistFile))
+	d.PDF = err == nil
+	_, manages := s.guard.manager(r)
+	d.Items = s.shelf(r, l, manages)
+	d.Elsewhere = slices.ContainsFunc(d.Items, func(i shelfItem) bool { return i.Folder != "" })
+	manuals, _ := s.a.manuals("")
+	d.CanSearch = len(d.Items)+len(manuals) > 0
 	if books != nil {
 		for _, u := range s.visibleUpdates(l, books) {
 			d.Updates = append(d.Updates, updateNotice{u.New.Key(), s.bookLabel(u.New), u.New.Version, humanSize(u.New.Size)})
 		}
 	}
-	if !d.Job.Running {
-		d.Pending = l.Pending
-	}
 	if manages {
+		if !d.Job.Running {
+			for _, key := range l.Pending {
+				d.Pending = append(d.Pending, option{Value: key, Label: s.keyLabel(key)})
+			}
+		}
 		if done := s.lookForRelease(); done != nil {
 			select {
 			case <-done:
@@ -103,6 +131,7 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			d.Addresses = lanAddresses(s.port)
 		}
 	}
+	d.News = news(d)
 	s.render(w, r, 200, "home", "Your library", d)
 }
 

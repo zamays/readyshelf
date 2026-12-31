@@ -14,8 +14,9 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -24,10 +25,10 @@ import (
 var webFiles embed.FS
 
 var pages = func() map[string]*template.Template {
-	funcs := template.FuncMap{"size": humanSize}
+	funcs := template.FuncMap{"size": humanSize, "join": func(s []string) string { return strings.Join(s, "; ") }}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings"} {
-		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings", "search"} {
+		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/searchbox.html", "web/"+name+".html"))
 	}
 	return m
 }()
@@ -55,11 +56,17 @@ type web struct {
 	kiwix       kiwixSchedule
 
 	fetch sync.Mutex // one catalog download at a time
+
+	readerClient *http.Client  // never through an internet proxy
+	asking       chan struct{} // limits searches under way, from everyone
+	patience     time.Duration // with a search of everything
 }
 
 func newWeb(a *App, port, contentPort int, lan bool) *web {
 	return &web{a: a, ctx: context.Background(), port: port, contentPort: contentPort, lan: lan,
-		guard: newGuard(a, port), dismissed: map[string]bool{}}
+		guard: newGuard(a, port), dismissed: map[string]bool{},
+		readerClient: &http.Client{Transport: &http.Transport{}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		asking:       make(chan struct{}, searchAtOnce), patience: searchPatience}
 }
 
 // run serves until ctx ends. ready is called once both ports are open.
@@ -216,6 +223,28 @@ func label(name, edition, title string, languages map[string]string, language st
 	return s
 }
 
+// keyLabel is for when only the key is known, such as an unfinished download.
+func (s *web) keyLabel(key string) string {
+	books, languages, _ := s.cached()
+	for _, b := range books {
+		if b.Key() == key {
+			return label(b.Name, b.Edition, b.Title, languages, b.Language)
+		}
+	}
+	for _, t := range topics {
+		for _, r := range t.Resources {
+			if bookKey(r.Name, r.Edition) == key {
+				return r.About
+			}
+		}
+	}
+	name, edition := key, ""
+	if i := strings.LastIndexByte(key, '_'); i > 0 && slices.Contains([]string{"maxi", "nopic", "mini"}, key[i+1:]) {
+		name, edition = key[:i], key[i+1:]
+	}
+	return label(name, edition, "", languages, "")
+}
+
 func (s *web) bookLabel(b Book) string {
 	_, languages, _ := s.cached()
 	return label(b.Name, b.Edition, b.Title, languages, b.Language)
@@ -234,6 +263,8 @@ func (s *web) installedLabel(i Installed) string {
 // view is what every page is given.
 type view struct {
 	Title     string
+	Page      string // which page this is, for the menu
+	Display   display
 	Version   string // of ReadyShelf
 	Manager   bool
 	Local     bool
@@ -244,14 +275,12 @@ type view struct {
 	Data      any
 }
 
-func (s *web) contentSecurity(r *http.Request) string {
-	// form-action includes the content address because search redirects there.
-	return "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; " +
-		"form-action 'self' " + s.address(r, s.contentPort) + "; base-uri 'none'; frame-ancestors 'none'"
-}
+const pagePolicy = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; " +
+	"form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, title string, data any) {
-	v := view{Title: title, Version: s.a.version, Local: local(r), Data: data}
+	v := view{Title: title, Page: page, Version: s.a.version, Local: local(r), Data: data}
+	v.Display, _ = readDisplay(r)
 	v.Token, v.Manager = s.guard.manager(r)
 	v.SignedIn = v.Manager && !v.Local
 	_, v.CanSignIn = s.a.loadPassword()
@@ -340,7 +369,7 @@ func (s *web) handler() http.Handler {
 			return
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", s.contentSecurity(r))
+		h.Set("Content-Security-Policy", pagePolicy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")
@@ -392,11 +421,4 @@ func (s *web) signIn(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, cookie)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-func (s *web) search(w http.ResponseWriter, r *http.Request) {
-	q := url.Values{"books.name": {r.FormValue("book")}, "pattern": {r.FormValue("q")}}
-	// Inside the reader's viewer the results are readable on a phone and have a
-	// toolbar; on their own they are tiny.
-	http.Redirect(w, r, s.address(r, s.contentPort)+"/viewer#search?"+q.Encode(), http.StatusFound)
 }

@@ -18,6 +18,7 @@ type jobStatus struct {
 	Total   int64    `json:"total"`
 	Log     []string `json:"log"`
 	Error   string   `json:"error,omitempty"`
+	Stopped bool     `json:"-"` // by the person, so Error is not a problem
 	Damaged []string `json:"-"` // keys a file check found broken
 }
 
@@ -85,6 +86,7 @@ func (j *jobs) start(ctx context.Context, base *App, title string, work func(con
 		defer j.mu.Unlock()
 		j.status.Running = false
 		if ctx.Err() != nil {
+			j.status.Stopped = true
 			j.status.Error = "Stopped. What was downloaded so far is kept, so you can continue later."
 		} else if err != nil {
 			j.status.Error = err.Error()

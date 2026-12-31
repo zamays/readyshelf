@@ -69,8 +69,18 @@ cat "$work/offline.log"
 grep -q "still works offline" "$work/offline.log" || fail "no offline message"
 curl -fsS -o "$work/home.html" "http://localhost:$port/"
 grep -q "viewer#wikipedia_cr_all_nopic" "$work/home.html" || fail "the home page does not list Wikipedia"
-to=$(curl -fsS -o /dev/null -w '%{redirect_url}' "http://localhost:$port/search?book=wikipedia_cr_all_nopic&q=a")
-[[ $to == *"/viewer#search?"* ]] || fail "search goes to $to"
+# One search over everything, through ReadyShelf.
+curl -fsS -o "$work/raw.xml" "http://localhost:$((port + 1))/search?books.name=wikipedia_cr_all_nopic&pattern=a&format=xml"
+grep -q "<opensearch:totalResults>" "$work/raw.xml" || fail "the reader's answer has changed"
+curl -fsS -o "$work/all.html" "http://localhost:$port/search?q=a"
+grep -q "Everything in 1 download" "$work/all.html" || { cat "$work/all.html"; fail "the search did not look inside the download"; }
+if grep -q "<item>" "$work/raw.xml"; then
+	link=$(grep -oE "http://localhost:$((port + 1))/viewer#wikipedia_cr_all_nopic/[^\"]+" "$work/all.html" | head -n 1)
+	[ -n "$link" ] || { cat "$work/all.html"; fail "the search shows no result"; }
+	curl -fsS -o /dev/null "${link/viewer#//content/}" || fail "a search result does not open: $link"
+else
+	fail "nothing in the test Wikipedia matches; choose another word"
+fi
 curl -fsS -o "$work/search.html" "http://localhost:$((port + 1))/search?books.name=wikipedia_cr_all_nopic&pattern=a"
 grep -qi "result" "$work/search.html" || fail "search"
 stop

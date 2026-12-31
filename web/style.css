@@ -1,11 +1,26 @@
-:root { color-scheme: light dark; --bg: #fff; --fg: #1a1a1a; --soft: #555; --line: #ccc; --panel: #f2f5f7; --accent: #0b5c8a; --on: #fff; --bad: #a11; }
-@media (prefers-color-scheme: dark) { :root { --bg: #14171a; --fg: #eee; --soft: #b5bcc2; --line: #3d454c; --panel: #1f252a; --accent: #7cc4f0; --on: #08202e; --bad: #ff9b9b; } }
+/* Colors. "Match my device" sets no attribute. display_test.go checks the
+   contrast of each set, and that the two copies of a set are the same.
+   --edge outlines controls and boxes; --line only separates rows. */
+:root { color-scheme: light; --bg: #fff; --fg: #1a1a1a; --soft: #555; --line: #ccc; --edge: #7a7f84; --panel: #f2f5f7; --accent: #0b5c8a; --on: #fff; --bad: #a11; }
+@media (prefers-color-scheme: dark) { :root:not([data-colors]) { color-scheme: dark; --bg: #14171a; --fg: #eee; --soft: #b5bcc2; --line: #3d454c; --edge: #8b949c; --panel: #1f252a; --accent: #7cc4f0; --on: #08202e; --bad: #ff9b9b; } }
+@media (prefers-contrast: more) { :root:not([data-colors]) { color-scheme: light; --bg: #fff; --fg: #000; --soft: #222; --line: #000; --edge: #000; --panel: #fff; --accent: #00406b; --on: #fff; --bad: #8b0000; } }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-colors]) { color-scheme: dark; --bg: #000; --fg: #fff; --soft: #e6e6e6; --line: #fff; --edge: #fff; --panel: #000; --accent: #9ad7ff; --on: #000; --bad: #ffb8b8; } }
+:root[data-colors=dark] { color-scheme: dark; --bg: #14171a; --fg: #eee; --soft: #b5bcc2; --line: #3d454c; --edge: #8b949c; --panel: #1f252a; --accent: #7cc4f0; --on: #08202e; --bad: #ff9b9b; }
+:root[data-colors=contrast-light] { color-scheme: light; --bg: #fff; --fg: #000; --soft: #222; --line: #000; --edge: #000; --panel: #fff; --accent: #00406b; --on: #fff; --bad: #8b0000; }
+:root[data-colors=contrast-dark] { color-scheme: dark; --bg: #000; --fg: #fff; --soft: #e6e6e6; --line: #fff; --edge: #fff; --panel: #000; --accent: #9ad7ff; --on: #000; --bad: #ffb8b8; }
+
+:root[data-text=large] { font-size: 125%; }
+:root[data-text=larger] { font-size: 150%; }
+[data-spacing=wider] body { line-height: 1.8; letter-spacing: .06em; word-spacing: .16em; }
+[data-font=readable] body { font-family: Verdana, "DejaVu Sans", sans-serif; }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); overflow-wrap: anywhere; }
 header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+nav [aria-current] { font-weight: 700; }
 nav a, .brand, nav .link { padding: .75rem 0; display: inline-block; }
 .title { display: flex; align-items: center; gap: .5rem; }
 .brand { font-weight: 700; text-decoration: none; color: var(--fg); }
@@ -15,20 +30,27 @@ a { color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .skip { position: absolute; left: -999rem; } .skip:focus { left: 1rem; top: .5rem; background: var(--bg); padding: .5rem; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button, input, select { letter-spacing: inherit; word-spacing: inherit; }
 button, .button { font: inherit; min-height: 2.75rem; padding: .5rem 1.1rem; border: 2px solid var(--accent); border-radius: .4rem; background: var(--accent); color: var(--on); cursor: pointer; display: inline-block; text-decoration: none; }
 .quiet { background: transparent; color: var(--accent); }
 .danger { background: var(--bad); border-color: var(--bad); color: var(--bg); }
 .link { background: none; border: 0; min-height: 0; color: var(--accent); text-decoration: underline; padding: .75rem 0; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
 .sticky { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 0; margin: 0; border-top: 1px solid var(--line); }
-.notice { background: var(--panel); border-left: 4px solid var(--accent); padding: .6rem 1rem; margin: 1rem 0; }
+.notice { background: var(--panel); border: 1px solid var(--edge); border-radius: .4rem; padding: .6rem 1rem; margin: 1rem 0; }
 .notice p { margin: .2rem 0; } .notice .actions { margin: .6rem 0 .2rem; }
-.warn { color: var(--bad); } .notice.warn { border-color: var(--bad); }
+.warn { color: var(--bad); } .notice.warn { border-width: 2px; border-color: var(--bad); }
 .small { color: var(--soft); font-size: .9rem; }
 input[type=search], input[type=password], input[type=text], input[type=file], select { font: inherit; width: 100%; min-height: 2.75rem; padding: .4rem .6rem; border: 1px solid var(--soft); border-radius: .4rem; background: var(--bg); color: var(--fg); }
-.search { background: var(--panel); padding: 1rem; border-radius: .5rem; display: grid; gap: .4rem; }
+.search { background: var(--panel); border: 1px solid var(--edge); padding: 1rem; border-radius: .5rem; display: grid; gap: .4rem; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; min-width: 0; } .row input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 .8rem; } .filters p { margin: .4rem 0; }
+.results { padding-left: 1.2rem; } .results li { margin: .8rem 0; } .results p { margin: .1rem 0; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0; }
 .shelf { list-style: none; padding: 0; }
 .shelf li { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.todo li { flex-wrap: wrap; gap: .4rem 1rem; } .todo li > div:first-child { flex: 1 1 16rem; }
+.does { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .shelf .small, .block { display: block; }
 .shelf li > a.small { flex: none; padding: .7rem 0 .7rem .7rem; }
 .open { font-weight: 600; font-size: 1.05rem; }
@@ -36,9 +58,9 @@ input[type=search], input[type=password], input[type=text], input[type=file], se
 .choice input { width: 1.3rem; height: 1.3rem; flex: none; }
 .filter { display: block; margin-bottom: .5rem; }
 .selectall { margin: 0 0 .5rem; }
-.scroll { max-height: 22rem; overflow: auto; border: 1px solid var(--line); border-radius: .4rem; padding: 0 .8rem; }
+.scroll { max-height: 22rem; overflow: auto; border: 1px solid var(--edge); border-radius: .4rem; padding: 0 .8rem; }
 summary { cursor: pointer; padding: .6rem 0; }
-fieldset { border: 1px solid var(--line); border-radius: .4rem; margin: 0 0 1rem; }
+fieldset { border: 1px solid var(--edge); border-radius: .4rem; margin: 0 0 1rem; }
 progress { width: 100%; height: 1.2rem; }
 .log { list-style: none; padding: 0; font-size: .9rem; color: var(--soft); }
 .checks { list-style: none; padding: 0; } .checks li { padding-left: 1.6rem; text-indent: -1.6rem; margin: .4rem 0; } .checks li::before { content: "\2610\00a0\00a0"; }
@@ -46,3 +68,6 @@ footer { margin-top: 3rem; border-top: 1px solid var(--line); color: var(--soft)
 .drop { border: 2px dashed var(--soft); border-radius: .4rem; padding: 1.5rem 1rem; margin: 1rem 0; text-align: center; }
 .drop.over { border-color: var(--fg); border-style: solid; }
 .drop p { margin-top: 0; }
+
+/* Windows contrast themes replace every color and drop backgrounds. Nothing is
+   needed here for them as long as buttons and boxes keep a real border. */
