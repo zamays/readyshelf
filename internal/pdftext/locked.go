@@ -11,6 +11,12 @@ import (
 	"encoding/binary"
 )
 
+// RC4 and MD5 are weak, and are here only because older PDFs were locked with
+// them. They are used only to read the text of such a PDF for the search index:
+// nothing is ever encrypted, protected or sent with them. Only files that open
+// without a password are read. Do not use them for anything else.
+
+// pad stands in for an empty password.
 var pad = []byte("\x28\xBF\x4E\x5E\x4E\x75\x8A\x41\x64\x00\x4E\x56\xFF\xFA\x01\x08\x2E\x2E\x00\xB6\xD0\x68\x3E\x80\x2F\x0C\xA9\xFE\x64\x53\x69\x7A")
 
 // unlock handles files that open without a password but forbid copying or printing.
@@ -66,6 +72,7 @@ func (d *doc) unlock() error {
 	u := s("U")
 	var want []byte
 	if r == 2 {
+		// Only to read an older PDF for the search index; see the top of this file.
 		c, _ := rc4.NewCipher(key)
 		want = make([]byte, 32)
 		c.XORKeyStream(want, pad)
@@ -82,6 +89,7 @@ func (d *doc) unlock() error {
 			for j := range k {
 				k[j] ^= byte(i)
 			}
+			// Only to read an older PDF for the search index; see the top of this file.
 			c, _ := rc4.NewCipher(k)
 			c.XORKeyStream(want, want)
 		}
@@ -138,6 +146,7 @@ func (d *doc) decrypt(b []byte, num int) []byte {
 		key = h[:min(16, len(d.key)+5)]
 	}
 	if !d.aes {
+		// Only to read an older PDF for the search index; see the top of this file.
 		c, _ := rc4.NewCipher(key)
 		out := make([]byte, len(b))
 		c.XORKeyStream(out, b)
