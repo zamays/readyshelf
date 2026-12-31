@@ -408,7 +408,11 @@ func TestPackageIsNotPrepared(t *testing.T) {
 	s, _ := updatable(t)
 	a := s.a
 	a.exe = debBinary
-	_, err := a.prepare(t.Context(), &release{Tag: "v9.9.9"})
+	file, err := releaseFile(linuxDeb, runtime.GOARCH, "9.9.9")
+	must(t, err)
+	// Offered properly, so that only the kind of installation stands in the way.
+	_, err = a.prepare(t.Context(), &release{Tag: "v9.9.9", Assets: []releaseAsset{
+		{Name: file, URL: "x"}, {Name: releasesig.SumsName, URL: "x"}, {Name: releasesig.SignatureName, URL: "x"}}})
 	if err == nil || !strings.Contains(err.Error(), "with a command") {
 		t.Errorf("prepare: %v", err)
 	}
