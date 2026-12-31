@@ -156,6 +156,9 @@ func TestDisplayIsSavedOnEachDevice(t *testing.T) {
 	}
 
 	c := save(url.Values{"colors": {"contrast-dark"}, "text": {"larger"}, "spacing": {"wider"}, "font": {"readable"}})
+	if c.Secure {
+		t.Error("browsers on other devices drop a Secure cookie, as ReadyShelf has no HTTPS")
+	}
 	if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.MaxAge <= 0 || c.Path != "/" {
 		t.Errorf("cookie %+v", c)
 	}
