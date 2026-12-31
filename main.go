@@ -22,7 +22,8 @@ import (
 	"time"
 )
 
-var version = "1.0.0-dev"
+// version is set by packaging/build.sh for releases.
+var version = "dev"
 
 const defaultEdition = "nopic"
 
@@ -63,6 +64,8 @@ Options:
 type App struct {
 	dir           string
 	catalogURL    string
+	releaseURL    string // GitHub's releases; empty to never ask
+	version       string // of this program
 	checklistURL  string
 	client        *http.Client
 	in            *input
@@ -178,6 +181,7 @@ func run(ctx context.Context, argv []string) error {
 
 	a := &App{
 		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
+		releaseURL: defaultReleaseURL, version: version,
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20, rename: os.Rename,
@@ -226,6 +230,7 @@ func run(ctx context.Context, argv []string) error {
 		}
 		return a.installNames(ctx, args, *edition)
 	case "check":
+		a.reportRelease(ctx)
 		_, err := a.check(ctx)
 		return err
 	case "update":

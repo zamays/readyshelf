@@ -13,11 +13,15 @@
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header>
-  <a class="brand" href="/">ReadyShelf</a>
+  <div class="title">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28">ReadyShelf</a>
+    <span class="small">{{if ne .Version "dev"}}v{{end}}{{.Version}}</span>
+  </div>
   <nav aria-label="Main">
     <a href="/">Library</a>
     {{if .Manager}}<a href="/add">Add</a> <a href="/status">Progress</a>{{end}}
     <a href="/checklist">Prepare</a>
+    {{if .Manager}}<a href="/settings">Settings</a>{{end}}
     {{if .CanSignIn}}<a href="/signin">Sign in</a>{{end}}
     {{if .SignedIn}}<form method="post" action="/signout"><button class="link">Sign out</button></form>{{end}}
   </nav>

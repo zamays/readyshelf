@@ -26,7 +26,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "message"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "message", "settings"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return m
@@ -51,6 +51,7 @@ type web struct {
 	offline     bool
 	dismissed   map[string]bool // updates answered "not now"
 	readerError string
+	release     releaseState
 
 	fetch sync.Mutex // one catalog download at a time
 }
@@ -91,10 +92,25 @@ func (s *web) run(ctx context.Context, reader string, ready func(url string)) er
 	wg.Add(1)
 	go func() { defer wg.Done(); s.a.serve(ctx, reader, s.readerPort, s.reportReader) }()
 
+	// Ask about ReadyShelf before the browser opens, so the first page can say.
+	newer := s.lookForRelease()
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if newer != nil {
+			<-newer
+			if r := s.knownRelease(); r != nil {
+				fmt.Fprintf(s.a.out, "ReadyShelf %s is available: %s\n", r.Name, r.Link)
+			}
+		}
+	}()
 	ready(fmt.Sprintf("http://localhost:%d/", s.port))
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
+		if s.a.loadSettings().NoAutoCheck {
+			return
+		}
 		books, err := s.catalog(ctx, false)
 		l, lerr := s.a.LoadLibrary()
 		switch {
@@ -228,6 +244,7 @@ func (s *web) installedLabel(i Installed) string {
 // view is what every page is given.
 type view struct {
 	Title     string
+	Version   string // of ReadyShelf
 	Manager   bool
 	Local     bool
 	SignedIn  bool
@@ -244,7 +261,7 @@ func (s *web) contentSecurity(r *http.Request) string {
 }
 
 func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, title string, data any) {
-	v := view{Title: title, Local: local(r), Data: data}
+	v := view{Title: title, Version: s.a.version, Local: local(r), Data: data}
 	v.Token, v.Manager = s.guard.manager(r)
 	v.SignedIn = v.Manager && !v.Local
 	_, v.CanSignIn = s.a.loadPassword()
@@ -320,6 +337,7 @@ func (s *web) handler() http.Handler {
 		json.NewEncoder(w).Encode(s.jobs.snapshot())
 	}))
 	s.changes(mux)
+	s.settingsRoutes(mux)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.guard.allowedHost(r, s.port) {

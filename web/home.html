@@ -4,6 +4,13 @@
 {{if .Warning}}<p class="notice warn">{{.Warning}}</p>{{end}}
 {{if .ReaderError}}<p class="notice warn">{{.ReaderError}}</p>{{end}}
 
+{{with .Release}}
+<section class="notice" aria-label="New version of ReadyShelf">
+  <p><strong>ReadyShelf {{.Name}}</strong> is available. Close ReadyShelf before you install it.</p>
+  <div class="actions"><a class="button" href="{{.Link}}">Download it</a></div>
+</section>
+{{end}}
+
 {{range .Updates}}
 <section class="notice" aria-label="Update available">
   <p><strong>{{.Label}}</strong> has a newer version ({{.Version}}, {{.Size}}).</p>
