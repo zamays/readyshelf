@@ -129,11 +129,8 @@ func TestWebSaysWhenReadyShelfIsOld(t *testing.T) {
 		}
 	}
 	other := send(s.handler(), "GET", phone, "192.168.1.5:8090", "/", "", nil).Body.String()
-	if strings.Contains(other, "is available") || strings.Contains(other, `href="/settings"`) {
+	if strings.Contains(other, "is available") {
 		t.Error("told someone who cannot manage the library")
-	}
-	if w := send(s.handler(), "GET", phone, "192.168.1.5:8090", "/settings", "", nil); w.Code != http.StatusForbidden {
-		t.Errorf("settings open to another device: %d", w.Code)
 	}
 
 	s.submit(t, "/settings", url.Values{"auto": {"1"}, "prereleases": {"1"}})

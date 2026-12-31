@@ -41,13 +41,16 @@ type homeData struct {
 }
 
 func (s *web) home(w http.ResponseWriter, r *http.Request) {
+	if look, saved := readDisplay(r); saved {
+		look.save(w) // so it does not run out on a device still in use
+	}
 	l, err := s.a.LoadLibrary()
 	if err != nil {
 		s.message(w, r, 500, "Problem", err.Error())
 		return
 	}
 	books, _, offline := s.cached()
-	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: s.warning}
+	d := homeData{Job: s.jobs.snapshot(), Offline: offline, Warning: strings.TrimPrefix(s.warning, "Warning: ")}
 	s.mu.Lock()
 	d.ReaderError = s.readerError
 	s.mu.Unlock()

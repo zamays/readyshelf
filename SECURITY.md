@@ -8,7 +8,8 @@ Only the latest version is fixed.
 
 ## What ReadyShelf protects, and what it does not
 - Downloads use HTTPS and are checked against the checksum Kiwix publishes.
-- Only this computer can change the library, unless you set a password.
+- Only this computer can change the library, unless you set a password. Other
+  devices can change only how pages look on that device.
 - Downloaded content is served separately, so it cannot change your library.
 - Anyone who uses the computer running ReadyShelf can manage it.
 - `--lan` is not encrypted. Use it only on a network you trust.

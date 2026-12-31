@@ -81,12 +81,28 @@ if (drop) {
 }
 
 const job = document.getElementById("job");
+const say = (text) => {
+  const spoken = document.getElementById("spoken");
+  if (spoken.textContent !== text) spoken.textContent = text;
+};
+// A page that opens with the result in place is not read out, so repeat it.
+if (job && job.dataset.running !== "true") setTimeout(() => say(document.getElementById("state").textContent), 500);
 if (job && job.dataset.running === "true") {
   const bar = document.getElementById("bar");
+  // Screen readers are told about each new step and each tenth of a download,
+  // at most twice a minute. The amount on screen changes every second.
+  let quietUntil = 0;
+  const sayProgress = (s) => {
+    if (Date.now() < quietUntil) return;
+    quietUntil = Date.now() + 30000;
+    const step = (s.log || []).at(-1) || "";
+    say(s.total > 0 ? step + " " + Math.floor((10 * s.done) / s.total) * 10 + "%" : step);
+  };
   const poll = async () => {
     try {
       const s = await (await fetch("/status.json", { cache: "no-store" })).json();
       if (!s.running) return location.reload();
+      sayProgress(s);
       if (s.total > 0) {
         bar.value = (100 * s.done) / s.total;
         document.getElementById("amount").textContent = size(s.done) + " of " + size(s.total);
@@ -100,7 +116,9 @@ if (job && job.dataset.running === "true") {
         return li;
       }));
     } catch {
-      document.getElementById("amount").textContent = "ReadyShelf is not answering. Is it still running?";
+      const lost = "ReadyShelf is not answering. Is it still running?";
+      document.getElementById("amount").textContent = lost;
+      say(lost);
     }
     setTimeout(poll, 1000);
   };
