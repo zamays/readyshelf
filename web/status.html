@@ -1,16 +1,20 @@
 {{define "content"}}
 {{$v := .}}{{with .Data}}
 {{if not .Title}}<p>Nothing is running.</p>{{else}}
-<div id="job" data-running="{{.Running}}">
+<div id="job" data-running="{{.Running}}" data-restarting="{{.Restarting}}" data-version="{{$v.Version}}">
   <p id="spoken" class="hidden" role="status"></p>
   <h2 id="state">{{.Title}}: {{if .Running}}in progress{{else if .Error}}not finished{{else}}done{{end}}</h2>
-  {{if .Running}}
+  {{if .Restarting}}
+  <p class="notice">ReadyShelf is restarting. Keep this page open: it changes by itself. If it does not after a few minutes, <a href="/">reload your library</a>.</p>
+  {{else if .Running}}
   <progress id="bar" max="100" aria-label="Current download">working</progress>
   <p id="amount" class="small"></p>
   <form method="post" action="/stop"><input type="hidden" name="token" value="{{$v.Token}}"><button class="quiet">Stop</button></form>
   {{end}}
   {{if .Stopped}}<p class="notice">{{.Error}}</p>{{else if .Error}}<p class="notice warn"><strong>Warning:</strong> {{.Error}}</p>{{end}}
   <ul id="log" class="log">{{range .Log}}<li>{{.}}</li>{{end}}</ul>
+  {{with .Commands}}<p>To finish, open a terminal and run:</p><pre>{{range .}}{{.}}
+{{end}}</pre>{{end}}
 </div>
 {{if .Damaged}}
 <form method="post" action="/repair">

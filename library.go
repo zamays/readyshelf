@@ -212,17 +212,11 @@ func openPlain(name string) (*os.File, error) {
 
 // withLock runs fn while no other readyshelf process can change the library.
 func (a *App) withLock(fn func() error) error {
-	if err := os.MkdirAll(a.dir, 0o755); err != nil {
-		return err
-	}
-	f, err := openPlain(a.path(".lock"))
+	f, err := a.lockLibrary()
 	if err != nil {
 		return err
 	}
 	defer f.Close() // closing also releases the lock
-	if err := lockFile(f); err != nil {
-		return errors.New("another readyshelf command is already changing this library; wait for it to finish")
-	}
 	return fn()
 }
 
@@ -335,4 +329,20 @@ func findUpdates(l *Library, books []Book) (updates []Update, missing []Installe
 		}
 	}
 	return updates, missing
+}
+
+// lockLibrary holds off other ReadyShelf commands until the file is closed.
+func (a *App) lockLibrary() (*os.File, error) {
+	if err := os.MkdirAll(a.dir, 0o755); err != nil {
+		return nil, err
+	}
+	f, err := openPlain(a.path(".lock"))
+	if err != nil {
+		return nil, err
+	}
+	if err := lockFile(f); err != nil {
+		f.Close()
+		return nil, errors.New("another readyshelf command is already changing this library; wait for it to finish")
+	}
+	return f, nil
 }

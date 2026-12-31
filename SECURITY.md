@@ -15,4 +15,9 @@ Only the latest version is fixed.
   memory. What it finds is only ever shown as plain text.
 - Anyone who uses the computer running ReadyShelf can manage it.
 - `--lan` is not encrypted. Use it only on a network you trust.
-- The installers are not signed.
+- The installers are not signed for Windows or macOS.
+- **Update now** (off unless turned on) installs only a release whose list of
+  checksums is signed with a key that is kept off GitHub, and only when asked
+  from the computer running ReadyShelf. The signature shows that the maker
+  approved those files. It cannot show that the build was not tampered with
+  before signing, and it does not cover files you download yourself.

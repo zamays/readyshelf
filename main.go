@@ -25,6 +25,13 @@ import (
 // version is set by packaging/build.sh for releases.
 var version = "dev"
 
+// releaseAPI and extraReleaseKey are changed only by the tests that update a
+// built program for real.
+var (
+	releaseAPI      = defaultReleaseURL
+	extraReleaseKey string
+)
+
 const defaultEdition = "nopic"
 
 const usage = `ReadyShelf: Wikipedia and emergency references that work offline
@@ -38,6 +45,8 @@ Usage: readyshelf [command]
   search WORDS        Search everything Kiwix offers
   install NAME...     Download by language code or name: install fr maps_en_canada
   check               Show which installed items have newer versions
+  self-update         Download a newer ReadyShelf package on Linux, and show
+                      how to install it
   update [NAME...]    Update everything, or only the named items
   remove NAME...      Delete installed items
   verify [NAME...]    Check installed files for damage
@@ -83,6 +92,14 @@ type App struct {
 	isFAT32   func(dir string) bool
 	drives    func() []string // the extra drives now connected
 	guides    []Book          // PDFs offered beside the Kiwix catalog
+
+	// For updating ReadyShelf itself. The zero values are the usual ones,
+	// apart from releaseKeys: without a key nothing is installed.
+	releaseKeys string
+	argv        []string // the options this program was started with
+	exe         string   // the program, if not the one running
+	runSetup    func(installer, dir string) error
+	startLimit  time.Duration
 }
 
 // input reads lines without blocking cancellation.
@@ -129,7 +146,9 @@ func main() {
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
 		fmt.Fprintln(os.Stderr, "readyshelf:", err)
-		showError(err)
+		if !startedByUpdate { // the program that started it says what happened
+			showError(err)
+		}
 		os.Exit(1)
 	}
 }
@@ -184,7 +203,8 @@ func run(ctx context.Context, argv []string) error {
 
 	a := &App{
 		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
-		releaseURL: defaultReleaseURL, version: version,
+		releaseURL: releaseAPI, version: version,
+		releaseKeys: releaseKeys + "\n" + extraReleaseKey, argv: argv,
 		checklistURL: checklistPDF,
 		client:       http.DefaultClient, out: os.Stdout,
 		retryDelay: 5 * time.Second, deleteRetries: 20, rename: os.Rename,
@@ -211,11 +231,11 @@ func run(ctx context.Context, argv []string) error {
 
 	switch command {
 	case "":
-		if !*noBrowser && runApart() {
+		if !*noBrowser && !startedByUpdate && runApart() {
 			return nil
 		}
 		err := a.open(ctx, *port, *lan, !*noBrowser)
-		if err != nil && ctx.Err() == nil && runtime.GOOS == "windows" {
+		if err != nil && ctx.Err() == nil && runtime.GOOS == "windows" && !startedByUpdate {
 			// Started by double-click, the window would close before anyone
 			// could read the message.
 			a.ask(ctx, fmt.Sprintf("\n%v\n\nPress Enter to close.", err))
@@ -238,6 +258,8 @@ func run(ctx context.Context, argv []string) error {
 		return err
 	case "update":
 		return a.updateNames(ctx, args)
+	case "self-update":
+		return a.selfUpdate(ctx)
 	case "verify":
 		return a.verify(ctx, args)
 	case "remove":
@@ -293,7 +315,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	// A second double-click should show ReadyShelf, not an error.
 	if running, theirs := a.alreadyRunning(ctx, port); running {
 		url := fmt.Sprintf("http://localhost:%d/", port)
-		if browser {
+		if browser && !startedByUpdate {
 			openBrowser(url) // also where its Close button is
 		}
 		if theirs != a.version {
@@ -303,6 +325,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		return nil
 	}
 
+	outer := ctx // ends only when this program is told to stop
 	ctx, quit := context.WithCancel(ctx)
 	defer quit()
 	s := newWeb(a, port, port+1, lan)
@@ -310,7 +333,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	if browser {
 		s.quit = quit // a service run with --no-browser has no Close button
 	}
-	return s.run(ctx, reader, func(url string) {
+	err = s.run(ctx, reader, func(url string) {
 		fmt.Fprintf(a.out, "Your library is open at %s\n", url)
 		if lan {
 			for _, u := range lanAddresses(port) {
@@ -320,11 +343,19 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 				fmt.Fprintln(a.out, "Other devices can read only. To manage from them, run \"readyshelf password\".")
 			}
 		}
-		if browser {
+		if browser && !startedByUpdate { // the page that asked is still open
 			openBrowser(url)
 		}
 		fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its home page.")
 	})
+	if p := s.pendingRestart(); p != nil {
+		if err != nil || outer.Err() != nil {
+			p.lock.Close()
+			return err
+		}
+		return a.restart(outer, p, port)
+	}
+	return err
 }
 
 func (a *App) skip(u Update) error {

@@ -129,6 +129,11 @@ func (s *web) uploadManuals(w http.ResponseWriter, r *http.Request) {
 		refuse()
 		return
 	}
+	if !s.beginUpload() {
+		s.message(w, r, http.StatusConflict, "Busy", "ReadyShelf is updating itself. Add your files when it has restarted.")
+		return
+	}
+	defer s.endUpload()
 	field := func(p io.Reader) string {
 		b, _ := io.ReadAll(io.LimitReader(p, 1000))
 		return string(b)

@@ -2,6 +2,7 @@
 ; administrator password. Built by build.sh.
 Unicode true
 !include MUI2.nsh
+!include FileFunc.nsh
 Name "ReadyShelf"
 OutFile "${OUT}"
 RequestExecutionLevel user
@@ -24,8 +25,15 @@ Section
   SetOutPath "$INSTDIR"
   File "${APP}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
-  CreateShortcut "$DESKTOP\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
+  ; ReadyShelf's "Update now" runs this with /UPDATE. Shortcuts that were
+  ; deleted or moved then stay that way.
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${If} ${Errors}
+    CreateShortcut "$SMPROGRAMS\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
+    CreateShortcut "$DESKTOP\ReadyShelf.lnk" "$INSTDIR\readyshelf.exe" "" "$INSTDIR\readyshelf.ico"
+  ${EndIf}
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "ReadyShelf"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\readyshelf.ico"
@@ -41,6 +49,11 @@ Section "Uninstall"
   Delete "$INSTDIR\*.txt"
   Delete "$INSTDIR\readyshelf.ico"
   Delete "$INSTDIR\LICENSE"
+  ; Kept by "Update now": the version before, and a download.
+  RMDir /r "$INSTDIR\previous"
+  RMDir /r "$INSTDIR\previous-old"
+  RMDir /r "$INSTDIR\update"
+  RMDir /r "$INSTDIR\update-swap"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTALL}"
 SectionEnd

@@ -5,7 +5,7 @@
 <div class="notice" role="status">
   {{if .TestBuild}}<p>This is a test build, so it does not check for a newer ReadyShelf.</p>
   {{else if .ReleaseError}}<p>Could not check for a newer ReadyShelf.</p>
-  {{else if .Release}}<p><strong>ReadyShelf {{.Release.Name}}</strong> is available. <a href="{{.Release.Link}}">Download it</a></p>
+  {{else if .Release}}<p><strong>ReadyShelf {{.Release.Name}}</strong> is available. {{if .Release.Button}}<a href="/update">Update now</a> or {{end}}<a href="{{.Release.Link}}">Download it</a></p>
   {{else}}<p>ReadyShelf is up to date.</p>{{end}}
   {{if .CatalogError}}<p>Could not check your downloads.</p>
   {{else if .Updates}}<p><a href="/">See the newer versions of your downloads</a> ({{.Updates}}).</p>
@@ -36,8 +36,20 @@
   <label class="choice"><input type="checkbox" name="prereleases" value="1" {{if .Prereleases}}checked{{end}} aria-describedby="prerelease-warning">
     <span>Tell me about pre-release versions</span></label>
   <p class="notice warn" id="prerelease-warning"><strong>Warning:</strong> Pre-releases are early versions for testing. They may have bugs or stop working, including when you are offline and need them. Leave this off on a computer you rely on in an emergency.</p>
+  {{if $v.Local}}
+  <label class="choice"><input type="checkbox" name="updatebutton" value="1" {{if .UpdateButton}}checked{{end}}>
+    <span>Show an “Update now” button
+      <span class="small block">When there is a newer ReadyShelf, this computer can download it, check that it is genuine and restart with it. Nothing happens until you press the button.</span></span></label>
+  {{if and .UpdateButton .CannotUpdate}}<p class="notice">The button will not appear: {{.CannotUpdate}}.</p>{{end}}
+  {{end}}
   <div class="actions"><button>Save</button> <button class="quiet" formaction="/check-now">Check now</button></div>
 </form>
+
+{{if .GoBack}}
+<h2>Previous version</h2>
+<p>ReadyShelf {{.GoBack}} is kept on this computer. If version {{$v.Version}} gives you trouble, you can go back to it.</p>
+<p><a class="button" href="/update/back">Go back to version {{.GoBack}}</a></p>
+{{end}}
 
 {{with .Index}}
 <h2 id="search">Search inside manuals and PDFs</h2>

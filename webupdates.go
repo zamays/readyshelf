@@ -71,7 +71,10 @@ func (s *web) forgetRelease() {
 	s.release = releaseState{asked: s.release.asked + 1}
 }
 
-type releaseLink struct{ Name, Link string }
+type releaseLink struct {
+	Name, Link string
+	Button     bool // offer "Update now" on this request
+}
 
 // knownRelease is the newer release found so far, or nil.
 func (s *web) knownRelease() *releaseLink {
@@ -81,7 +84,7 @@ func (s *web) knownRelease() *releaseLink {
 		return nil
 	}
 	name, link := releaseNotice(s.release.newer)
-	return &releaseLink{name, link}
+	return &releaseLink{Name: name, Link: link}
 }
 
 type settingsData struct {
@@ -100,6 +103,11 @@ type settingsData struct {
 	ReleaseError bool
 	CatalogError bool
 	Updates      int // downloads with a newer version
+
+	// About updating ReadyShelf itself, on the computer running it only.
+	UpdateButton bool
+	CannotUpdate string // why the button cannot work here
+	GoBack       string // the version that was here before
 }
 
 func (s *web) settingsData() (settingsData, error) {
@@ -122,6 +130,9 @@ func (s *web) settingsPage(w http.ResponseWriter, r *http.Request, d settingsDat
 	if err != nil {
 		s.message(w, r, 500, "Problem", err.Error())
 		return
+	}
+	if _, ok := s.guard.manager(r); ok && local(r) {
+		s.updateSettings(r, &d)
 	}
 	s.render(w, r, 200, "settings", "Settings", d)
 }
@@ -178,6 +189,9 @@ func (s *web) saveChoices(r *http.Request) error {
 	old := s.a.loadSettings()
 	prefs := old // keeps what other forms change
 	prefs.NoAutoCheck, prefs.Prereleases = r.PostFormValue("auto") == "", r.PostFormValue("prereleases") != ""
+	if local(r) { // other devices cannot see this box, so must not clear it
+		prefs.UpdateButton = r.PostFormValue("updatebutton") != ""
+	}
 	if err := s.a.saveSettings(prefs); err != nil {
 		return err
 	}

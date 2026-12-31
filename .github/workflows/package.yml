@@ -56,6 +56,8 @@ jobs:
         with: { go-version: stable, cache: false }
       - run: '[ -x "/c/Program Files (x86)/NSIS/makensis.exe" ] || choco install nsis -y --no-progress'
       - run: VERSION=${VERSION#v} packaging/build.sh windows
+      - name: Update itself for real, and go back
+        run: READYSHELF_E2E=1 go test -run TestUpdateForReal -count=1 -v .
       - name: Install silently, use it, uninstall
         run: |
           app="$(cygpath -u "$LOCALAPPDATA")/Programs/ReadyShelf"
@@ -80,6 +82,8 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - run: VERSION=${VERSION#v} packaging/build.sh macos
+      - name: Update itself for real, and go back
+        run: go test -run TestUpdateForReal -count=1 -v .
       - name: Copy the app out of the disk image and use it
         run: |
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/dmg dist/*.dmg

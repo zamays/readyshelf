@@ -28,7 +28,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize, "join": func(s []string) string { return strings.Join(s, "; ") }}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings", "search"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings", "search", "update"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/searchbox.html", "web/"+name+".html"))
 	}
 	return m
@@ -55,6 +55,9 @@ type web struct {
 	readerError string
 	release     releaseState
 	kiwix       kiwixSchedule
+	updating    bool           // ReadyShelf itself
+	uploads     int            // manuals being added
+	pending     *pendingUpdate // what to do after closing
 
 	fetch sync.Mutex // one catalog download at a time
 
@@ -293,7 +296,7 @@ func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, t
 		v.Token = s.guard.loginToken
 	}
 	if j, ok := data.(jobStatus); ok {
-		v.Refresh = j.Running
+		v.Refresh = j.Running && !j.Restarting
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
@@ -378,6 +381,7 @@ func (s *web) handler() http.Handler {
 	}))
 	s.changes(mux)
 	s.settingsRoutes(mux)
+	s.updateRoutes(mux)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.guard.allowedHost(r, s.port) {
