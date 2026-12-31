@@ -20,7 +20,8 @@ Install it first: [INSTALL.md](INSTALL.md).
      often enough.
    - **Checklist and household plan.**
 4. Press **Review**, check the size against your free space, then **Start
-   downloading**. To save somewhere else, such as an external drive, choose it
+   downloading**. Read any warning there: one edition of Wikipedia per language
+   is enough, and the whole-world map already includes each country. To save somewhere else, such as an external drive, choose it
    under **Save to** first.
 
 Large downloads can take hours. You may close the browser page, but leave

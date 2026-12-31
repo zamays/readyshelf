@@ -2,6 +2,7 @@
 {{$v := .}}{{with .Data}}
 {{if .Missing}}<p class="notice warn">Kiwix no longer offers some of what you chose. Those are left out.</p>{{end}}
 {{if .Note}}<p class="notice" role="status">{{.Note}}</p>{{end}}
+{{range .Warnings}}<p class="notice warn">{{.}}</p>{{end}}
 <form method="post" action="/download">
 <input type="hidden" name="token" value="{{$v.Token}}">
 <ul class="shelf">
