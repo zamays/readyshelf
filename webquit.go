@@ -31,25 +31,43 @@ func mustRead(name string) []byte {
 // service, which has no Close button.
 func (s *web) mayQuit(r *http.Request) bool { return s.quit != nil && local(r) }
 
+// beginClosing looks for work in progress and, if there is none or sure is
+// set, lets no more begin. Doing both at once means that nothing can start
+// unnoticed in between and be cut off.
+func (s *web) beginClosing(sure bool) (job string, uploads, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	uploads = s.uploads > 0
+	if uploads && !sure {
+		return s.jobs.snapshot().runningTitle(), true, false
+	}
+	job, ok = s.jobs.close(sure)
+	s.closing = ok
+	return job, uploads, ok
+}
+
+// busyReason says why something could not start.
+func (s *web) busyReason(usual string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closing {
+		return "ReadyShelf is closing. Open it again first."
+	}
+	return usual
+}
+
 // close ends ReadyShelf. It asks first if that would interrupt something.
 func (s *web) close(w http.ResponseWriter, r *http.Request) {
 	if !s.mayQuit(r) {
 		s.message(w, r, http.StatusForbidden, "Not allowed", "Close ReadyShelf on the computer that runs it.")
 		return
 	}
-	s.mu.Lock()
-	uploads := s.uploads > 0
-	s.mu.Unlock()
-	job := s.jobs.snapshot()
-	if (job.Running || uploads) && r.PostFormValue("sure") == "" {
-		title := ""
-		if job.Running {
-			title = job.Title
-		}
+	job, uploads, ok := s.beginClosing(r.PostFormValue("sure") != "")
+	if !ok {
 		s.render(w, r, 200, "quit", "Close ReadyShelf?", struct {
 			Job     string
 			Uploads bool
-		}{title, uploads})
+		}{job, uploads})
 		return
 	}
 	look, _ := readDisplay(r)

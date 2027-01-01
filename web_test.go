@@ -346,10 +346,46 @@ func TestCloseAsksWhileBusy(t *testing.T) {
 		t.Fatal("closed without asking")
 	}
 	quit(url.Values{"sure": {"1"}})
-	s.uploads = 0
-	quit(url.Values{}) // a finished download is no reason to ask
-	if closed != 2 {
+	if closed != 1 {
 		t.Errorf("closed %d times", closed)
+	}
+}
+
+// What starts while ReadyShelf closes would be cut off without a word.
+func TestNothingStartsWhileClosing(t *testing.T) {
+	_, a, _ := newFake(t)
+	s := newWeb(a, 8090, 8091, false)
+	work := func(context.Context, *App) error { return nil }
+	s.jobs.start(ctx, a, "Checking", work)
+	s.jobs.wg.Wait()
+	started, uploading := true, true
+	s.quit = func() {
+		started, uploading = s.jobs.start(ctx, a, "Downloading", work), s.beginUpload()
+	}
+	// The finished check is no reason to ask.
+	form := url.Values{"token": {s.guard.localToken}}
+	wantOn(t, send(s.handler(), "POST", here, "localhost:8090", "/quit", "http://localhost:8090", form).Body.String(), "ReadyShelf is closed")
+	if started || uploading {
+		t.Errorf("started while closing: job %v, upload %v", started, uploading)
+	}
+}
+
+func TestCloseHintMatchesTheButton(t *testing.T) {
+	t.Setenv("READYSHELF_KIWIX_SERVE", "no-reader-needed")
+	was := startedByUpdate
+	startedByUpdate = true // so that no browser opens
+	defer func() { startedByUpdate = was }()
+	for _, browser := range []bool{true, false} {
+		_, a, out := newFake(t)
+		port, err := freePort()
+		must(t, err)
+		stopped, stop := context.WithCancel(ctx)
+		stop()
+		must(t, a.open(stopped, port, false, browser))
+		wantOn(t, out.String(), "To close ReadyShelf, press Ctrl+C")
+		if got := strings.Contains(out.String(), "use the button"); got != browser {
+			t.Errorf("browser %v: %s", browser, out)
+		}
 	}
 }
 

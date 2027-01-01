@@ -130,7 +130,7 @@ func (s *web) uploadManuals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.beginUpload() {
-		s.message(w, r, http.StatusConflict, "Busy", "ReadyShelf is updating itself. Add your files when it has restarted.")
+		s.message(w, r, http.StatusConflict, "Busy", s.busyReason("ReadyShelf is updating itself. Add your files when it has restarted."))
 		return
 	}
 	defer s.endUpload()

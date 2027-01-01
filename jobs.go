@@ -26,6 +26,14 @@ type jobStatus struct {
 	Commands   []string `json:"-"`                    // to type to finish an update
 }
 
+// runningTitle is empty when nothing is running.
+func (s jobStatus) runningTitle() string {
+	if s.Running {
+		return s.Title
+	}
+	return ""
+}
+
 type jobs struct {
 	mu     sync.Mutex
 	status jobStatus
@@ -34,6 +42,7 @@ type jobs struct {
 	line   []byte
 	// stopNote replaces the usual words when the job is stopped.
 	stopNote string
+	closing  bool // ReadyShelf is, so nothing more may start
 }
 
 // Write collects the messages a command would print in the terminal.
@@ -72,11 +81,11 @@ func (j *jobs) snapshot() jobStatus {
 }
 
 // start runs work in the background with its own copy of the app, or reports
-// false if something is already running.
+// false if something is already running or ReadyShelf is closing.
 func (j *jobs) start(ctx context.Context, base *App, title string, work func(context.Context, *App) error) bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if j.status.Running {
+	if j.status.Running || j.closing {
 		return false
 	}
 	ctx, cancel := context.WithCancel(ctx)
@@ -110,6 +119,16 @@ func (j *jobs) stop() {
 	if j.status.Running && !j.status.Restarting {
 		j.cancel()
 	}
+}
+
+// close lets nothing more start, unless something is running and sure is
+// false. It returns the title of what is running and whether it did so.
+func (j *jobs) close(sure bool) (running string, ok bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	running = j.status.runningTitle()
+	j.closing = j.closing || sure || running == ""
+	return running, j.closing
 }
 
 func (j *jobs) set(change func(*jobs)) {

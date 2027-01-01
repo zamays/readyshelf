@@ -57,6 +57,7 @@ type web struct {
 	kiwix       kiwixSchedule
 	updating    bool           // ReadyShelf itself
 	uploads     int            // manuals being added
+	closing     bool           // nothing more may be added
 	pending     *pendingUpdate // what to do after closing
 
 	fetch sync.Mutex // one catalog download at a time

@@ -64,7 +64,7 @@ func (s *web) updateSettings(r *http.Request, d *settingsData) {
 func (s *web) beginUpload() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.updating {
+	if s.updating || s.closing {
 		return false
 	}
 	s.uploads++
@@ -220,7 +220,7 @@ func (s *web) startUpdate(w http.ResponseWriter, r *http.Request, p updatePage) 
 	if !started {
 		lock.Close()
 		done()
-		busy(busyText)
+		busy(s.busyReason(busyText))
 		return
 	}
 	http.Redirect(w, r, "/status", http.StatusSeeOther)

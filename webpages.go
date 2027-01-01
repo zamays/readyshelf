@@ -446,7 +446,7 @@ const busyText = "A download or check is still running. Wait for it to finish, o
 // start runs a job and shows its progress, unless another is running.
 func (s *web) start(w http.ResponseWriter, r *http.Request, title string, work func(context.Context, *App) error) {
 	if !s.jobs.start(s.ctx, s.a, title, work) {
-		s.message(w, r, http.StatusConflict, "Busy", busyText)
+		s.message(w, r, http.StatusConflict, "Busy", s.busyReason(busyText))
 		return
 	}
 	http.Redirect(w, r, "/status", http.StatusSeeOther)

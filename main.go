@@ -346,7 +346,11 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		if browser && !startedByUpdate { // the page that asked is still open
 			openBrowser(url)
 		}
-		fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its pages.")
+		if browser {
+			fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its pages.")
+		} else {
+			fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C.")
+		}
 	})
 	if p := s.pendingRestart(); p != nil {
 		if err != nil || outer.Err() != nil {
