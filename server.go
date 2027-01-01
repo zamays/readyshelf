@@ -294,7 +294,7 @@ func otherCopy(theirs string) error {
 	if theirs != "" {
 		which = "A different version of ReadyShelf (" + theirs + ")"
 	}
-	return errors.New(which + " is still running. Press \"Close ReadyShelf\" at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it instead.")
+	return errors.New(which + " is still running. Press \"Close ReadyShelf\" on its home page, then open ReadyShelf again. If it starts with the computer, restart it instead.")
 }
 
 const (

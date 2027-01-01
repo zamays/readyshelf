@@ -37,7 +37,7 @@ type homeData struct {
 	Addresses            []string
 	Dir                  string
 	Elsewhere            bool // some items are in other folders
-	CanQuit, AddFolder   bool
+	AddFolder            bool
 	Release              *releaseLink  // a newer ReadyShelf
 	News                 string        // says what waits further down the page
 	Updated              *updateResult // how updating ReadyShelf went
@@ -133,7 +133,6 @@ func (s *web) home(w http.ResponseWriter, r *http.Request) {
 			d.Updated = s.a.lastUpdate()
 		}
 		d.Dir = s.a.dir
-		d.CanQuit = s.quit != nil && local(r)
 		d.AddFolder = local(r)
 		if s.lan {
 			d.Addresses = lanAddresses(s.port)
@@ -447,7 +446,7 @@ const busyText = "A download or check is still running. Wait for it to finish, o
 // start runs a job and shows its progress, unless another is running.
 func (s *web) start(w http.ResponseWriter, r *http.Request, title string, work func(context.Context, *App) error) {
 	if !s.jobs.start(s.ctx, s.a, title, work) {
-		s.message(w, r, http.StatusConflict, "Busy", busyText)
+		s.message(w, r, http.StatusConflict, "Busy", s.busyReason(busyText))
 		return
 	}
 	http.Redirect(w, r, "/status", http.StatusSeeOther)
@@ -536,14 +535,7 @@ func (s *web) changes(mux *http.ServeMux) {
 			return errors.Join(errs...)
 		})
 	})
-	s.change(mux, "/quit", func(w http.ResponseWriter, r *http.Request) {
-		if s.quit == nil || !local(r) {
-			s.message(w, r, http.StatusForbidden, "Not allowed", "Close ReadyShelf on the computer that runs it.")
-			return
-		}
-		s.message(w, r, 200, "ReadyShelf is closed", "You can close this page. To read your library again, open ReadyShelf.")
-		s.quit()
-	})
+	s.change(mux, "/quit", s.close)
 	s.change(mux, "/stop", func(w http.ResponseWriter, r *http.Request) {
 		s.jobs.stop()
 		http.Redirect(w, r, "/status", http.StatusSeeOther)

@@ -148,6 +148,12 @@ something. A manual takes seconds. A large download can take from minutes to
 some hours, longest on a Raspberry Pi. You can keep reading and searching, or
 close ReadyShelf: it carries on next time.
 
+It reads them only so that the search can find words inside them. The text is
+saved in your library folder, and nothing from your files is sent over the
+internet. Anyone who can open your ReadyShelf, including other devices if you
+share it on your network, can search and open your manuals. If you delete a
+manual in ReadyShelf, the text saved from it is deleted too.
+
 **Only English is supported.** Manuals in other languages can still be opened and
 found by name, but searching inside them may miss words. Some, such as
 Japanese or Arabic, cannot be read at all.
@@ -245,7 +251,7 @@ only on a network you trust.
 | A drive refuses large files | It is formatted as FAT32. Use exFAT, NTFS or ext4. Reformatting erases it. |
 | A drive will not eject | Press **Close ReadyShelf**, then eject it. |
 | "Not connected" | Connect the drive and reload the page. If you moved the folder, press **Find it**. |
-| "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** at the bottom of its page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
+| "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** on its home page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
 | Display choices are not kept | Allow cookies for ReadyShelf's address in your browser. Private windows forget them when closed. |
 | "Your downloads could not be searched" | The library restarts for a few seconds after something is added or removed. Wait, then search again. |
 | A manual is not found by its text | Open **Settings**: it may still be being read, or be a scan without text. |

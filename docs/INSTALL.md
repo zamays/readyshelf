@@ -66,7 +66,8 @@ Your downloads and settings are kept. If you started it with the Pi, run
 `sudo systemctl restart readyshelf@$USER` after installing.
 
 ## Closing and removing
-Press **Close ReadyShelf** at the bottom of its home page. Removing the program
+Press **Close ReadyShelf** at the top of its pages. Closing the browser
+tab alone leaves it running, so that downloads can finish. Removing the program
 does not remove your downloads.
 
 ### Remove the program
