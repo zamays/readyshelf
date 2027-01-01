@@ -10,7 +10,7 @@ import (
 )
 
 // runsAlone lets the new program carry on when this one ends.
-func runsAlone(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
+func runsAlone(cmd *exec.Cmd, _ bool) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 // interrupt asks a program to close, so that it stops its reader too.
 func interrupt(p *os.Process) { p.Signal(os.Interrupt) }

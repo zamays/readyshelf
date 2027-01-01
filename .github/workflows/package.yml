@@ -7,7 +7,7 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-    paths: ['**.go', 'web/**', 'releasekeys.txt', 'go.mod', 'packaging/**', '.github/workflows/package.yml']
+    paths: ['**.go', '**.syso', 'web/**', 'releasekeys.txt', 'go.mod', 'packaging/**', '.github/workflows/package.yml']
 permissions:
   contents: read
 env:
@@ -97,6 +97,9 @@ jobs:
           chmod +x /tmp/browser/open
           open --env PATH=/tmp/browser:/usr/bin:/bin /tmp/ReadyShelf.app
           curl -fs --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8090/ping
+          # Its icon is in the menu bar.
+          for _ in $(seq 20); do pgrep -x ReadyShelfMenu && break; sleep 1; done
+          pgrep -x ReadyShelfMenu
           # Opening it again must show the page again.
           sleep 3
           open --env PATH=/tmp/browser:/usr/bin:/bin /tmp/ReadyShelf.app
@@ -104,6 +107,8 @@ jobs:
           [ "$(wc -l </tmp/browser/opened)" -eq 2 ]
           token=$(curl -fs http://localhost:8090/ | grep -oE 'name="token" value="[^"]+"' | head -n 1 | cut -d'"' -f4)
           curl -fs -o /dev/null -H "Origin: http://localhost:8090" --data-urlencode "token=$token" http://localhost:8090/quit
+          for _ in $(seq 20); do pgrep -x ReadyShelfMenu || break; sleep 1; done
+          ! pgrep -x ReadyShelfMenu
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.os }}', path: 'dist/*.dmg', retention-days: 5 }
   reader-source:

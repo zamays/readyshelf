@@ -35,6 +35,17 @@ func isFAT32(dir string) bool {
 	return string(name) == "msdos"
 }
 
+// showError puts up a message box for the Mac app, which has no terminal.
+func showError(err error) {
+	if !inMacApp() {
+		return
+	}
+	// The message is passed as an argument, never as part of the script.
+	exec.Command("osascript", "-e", "on run argv",
+		"-e", `display alert "ReadyShelf could not start" message (item 1 of argv)`,
+		"-e", "end run", err.Error()).Run()
+}
+
 // runApart starts ReadyShelf again as a separate program when Finder opened the
 // app, and reports whether it did. macOS will not start an app that is still
 // running, so this one must end for the app to open the page again next time.

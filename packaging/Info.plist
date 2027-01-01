@@ -9,7 +9,7 @@
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
 	<key>CFBundleVersion</key><string>@VERSION@</string>
-	<!-- No Dock icon: ReadyShelf is used in the browser and closed there. -->
+	<!-- No Dock icon: ReadyShelf is used in the browser, and its icon is in the menu bar. -->
 	<key>LSUIElement</key><true/>
 </dict>
 </plist>

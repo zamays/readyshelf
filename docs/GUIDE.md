@@ -30,6 +30,19 @@ Install it first: [INSTALL.md](INSTALL.md).
 Large downloads can take hours. You may close the browser page, but leave
 ReadyShelf running. If something stops it, open it again and press **Continue**.
 
+## The ReadyShelf icon
+On Windows and Mac, an icon shows that ReadyShelf is running, even when none of
+its pages is open. It is in the menu bar at the top of the screen on a Mac, and
+beside the clock on Windows, perhaps behind the **^** arrow. Click it to:
+
+- **Open library**, which brings the pages back.
+- See what ReadyShelf is doing, such as a download or reading your manuals.
+- Open an update, when there is one.
+- **Quit ReadyShelf**. It asks first if a download, a file check or adding
+  manuals would be cut off.
+
+There is no icon on Linux, or when ReadyShelf was started with `--no-browser`.
+
 ## Saving to an external drive
 Downloads can be saved in any folder. ReadyShelf remembers where each one is, so
 they can even be on different drives.
@@ -250,6 +263,7 @@ only on a network you trust.
 | "Port … is already in use" | Another program uses it. Start with `--port 8100`. |
 | A drive refuses large files | It is formatted as FAT32. Use exFAT, NTFS or ext4. Reformatting erases it. |
 | A drive will not eject | Press **Close ReadyShelf**, then eject it. |
+| Is ReadyShelf still running? | On Windows and Mac, look for [its icon](#the-readyshelf-icon). Opening ReadyShelf again shows its page either way. |
 | "Not connected" | Connect the drive and reload the page. If you moved the folder, press **Find it**. |
 | "An older copy of ReadyShelf is still running" | Press **Close ReadyShelf** on its home page, then open ReadyShelf again. If it starts with the computer, restart it: `sudo systemctl restart readyshelf@$USER`. |
 | Display choices are not kept | Allow cookies for ReadyShelf's address in your browser. Private windows forget them when closed. |

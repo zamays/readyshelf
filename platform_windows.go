@@ -85,5 +85,6 @@ func runApart() bool { return false }
 func startLow(cmd *exec.Cmd) error {
 	const belowNormal = 0x4000
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: belowNormal}
+	noWindow(cmd)
 	return cmd.Start()
 }

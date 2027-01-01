@@ -39,9 +39,11 @@ func (s *web) cannotUpdate(r *release) error {
 }
 
 // offersButton is whether this request should see "Update now".
-func (s *web) offersButton(r *http.Request) bool {
+func (s *web) offersButton(r *http.Request) bool { return local(r) && s.offersUpdate() }
+
+func (s *web) offersUpdate() bool {
 	newer := s.newerFound()
-	return newer != nil && local(r) && s.a.loadSettings().UpdateButton && s.cannotUpdate(newer) == nil
+	return newer != nil && s.a.loadSettings().UpdateButton && s.cannotUpdate(newer) == nil
 }
 
 // updateSettings fills in the parts of Settings that only this computer sees.

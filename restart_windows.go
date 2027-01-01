@@ -7,17 +7,24 @@ import (
 	"syscall"
 )
 
-// runsAlone gives the new program its own window, as a double-click would.
-func runsAlone(cmd *exec.Cmd) {
+// runsAlone separates the new program from this one's window. It can be given a
+// window of its own; otherwise its icon shows that it is running.
+func runsAlone(cmd *exec.Cmd, window bool) {
 	const newConsole = 0x10
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: newConsole}
-	cmd.Stdout, cmd.Stderr = nil, nil // its window shows them
+	flags := uint32(createNoWindow)
+	if window {
+		flags = newConsole
+	}
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags}
+	cmd.Stdout, cmd.Stderr = nil, nil
 }
 
 // interrupt ends a program and everything it started: Windows has no gentle
 // way to ask a program in another window.
 func interrupt(p *os.Process) {
-	exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(p.Pid)).Run()
+	cmd := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(p.Pid))
+	noWindow(cmd)
+	cmd.Run()
 }
 
 // runSetup installs quietly into dir. NSIS wants /D last and without quotes,
@@ -30,6 +37,8 @@ func runSetup(installer, dir string) error {
 
 // setWindowsVersion corrects the version shown in Settings, Apps.
 func setWindowsVersion(version string) {
-	exec.Command("reg", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ReadyShelf`,
-		"/v", "DisplayVersion", "/d", version, "/f").Run()
+	cmd := exec.Command("reg", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ReadyShelf`,
+		"/v", "DisplayVersion", "/d", version, "/f")
+	noWindow(cmd)
+	cmd.Run()
 }

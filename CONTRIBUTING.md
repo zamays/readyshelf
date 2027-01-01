@@ -4,6 +4,10 @@
 - `go vet ./... && go test ./...` must pass. Every bug fix gets a test.
 - Tests use the fake Kiwix server in `app_test.go`, never the real one.
 - `scripts/smoke.sh linux-x86_64` runs the real reader with a tiny download.
+- The Mac's menu bar icon is `packaging/menubar.m`, built by
+  `packaging/build.sh macos`. Without it, as with `go run`, there is no icon.
+- After changing `packaging/readyshelf.ico` or `readyshelf.manifest`, run
+  `go run ./tools/winresource`.
 - English for code, documentation and the app. Write for people who are not
   technical.
 

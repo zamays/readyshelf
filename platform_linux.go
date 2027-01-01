@@ -17,5 +17,8 @@ func isFAT32(dir string) bool {
 	return syscall.Statfs(dir, &st) == nil && int64(st.Type) == msdos
 }
 
+// showError is not needed where there is a terminal or a log.
+func showError(error) {}
+
 // runApart is only needed on a Mac.
 func runApart() bool { return false }

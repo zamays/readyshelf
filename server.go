@@ -82,7 +82,9 @@ func oldReader(versionOutput string) (string, bool) {
 func readerWarning(ctx context.Context, reader string) string {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	out, _ := exec.CommandContext(ctx, reader, "--version").Output()
+	cmd := exec.CommandContext(ctx, reader, "--version")
+	noWindow(cmd)
+	out, _ := cmd.Output()
 	if v, old := oldReader(string(out)); old {
 		return fmt.Sprintf("Warning: your Kiwix reader is version %s. Maps need %d.%d.%d or newer.\nNewer versions: https://download.kiwix.org/release/kiwix-tools/", v, minReader[0], minReader[1], minReader[2])
 	}
@@ -148,6 +150,7 @@ func (a *App) serve(ctx context.Context, reader string, port int, report func(er
 		cmd := exec.CommandContext(runCtx, reader, append(args, files...)...)
 		var errOut bytes.Buffer
 		cmd.Stderr = &errOut
+		noWindow(cmd)
 		changed := make(chan struct{})
 		go func(was string) { a.waitForChange(runCtx, was); close(changed) }(current)
 
@@ -305,17 +308,6 @@ const (
 func inMacApp() bool {
 	exe, _ := os.Executable()
 	return runtime.GOOS == "darwin" && strings.Contains(exe, ".app/Contents/MacOS/")
-}
-
-// showError puts up a message box for the Mac app, which has no terminal.
-func showError(err error) {
-	if !inMacApp() {
-		return
-	}
-	// The message is passed as an argument, never as part of the script.
-	exec.Command("osascript", "-e", "on run argv",
-		"-e", `display alert "ReadyShelf could not start" message (item 1 of argv)`,
-		"-e", "end run", err.Error()).Run()
 }
 
 func openBrowser(url string) {

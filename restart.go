@@ -82,7 +82,7 @@ func (a *App) restart(ctx context.Context, p *pendingUpdate, port int) error {
 	if err != nil {
 		a.saveResult(p.staged.version, err)
 		fmt.Fprintln(a.out, "ReadyShelf could not be updated:", err)
-		_, err := a.startProgram(in.exe)
+		_, err := a.startProgram(in.exe, false)
 		return err
 	}
 	previous := a.version
@@ -91,7 +91,7 @@ func (a *App) restart(ctx context.Context, p *pendingUpdate, port int) error {
 	if err := a.keepPrevious(in, previous); err != nil {
 		fmt.Fprintln(a.out, err)
 	}
-	child, err := a.startProgram(in.exe)
+	child, err := a.startProgram(in.exe, p.back)
 	if err == nil {
 		err = a.waitUntilStarted(ctx, child, p, port)
 		if err != nil {
@@ -118,7 +118,7 @@ func (a *App) restart(ctx context.Context, p *pendingUpdate, port int) error {
 	if in.kind == winSetup {
 		setWindowsVersion(previous)
 	}
-	_, err = a.startProgram(in.exe)
+	_, err = a.startProgram(in.exe, false)
 	return err
 }
 
@@ -127,12 +127,13 @@ type childProcess struct {
 	exited chan error
 }
 
-// startProgram runs the program with the options this one was given.
-func (a *App) startProgram(exe string) (*childProcess, error) {
+// startProgram runs the program with the options this one was given. Versions
+// before the icon need a window on Windows, or nothing would show them running.
+func (a *App) startProgram(exe string, window bool) (*childProcess, error) {
 	cmd := exec.Command(exe, a.argv...)
 	cmd.Env = append(os.Environ(), updatedMark+"=1")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	runsAlone(cmd)
+	runsAlone(cmd, window)
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
