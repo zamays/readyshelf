@@ -61,11 +61,12 @@ func (a *App) writeJSON(name string, v any) error {
 	if err := writeSynced(tmp, data); err != nil {
 		return err
 	}
-	return os.Rename(tmp, a.path(name))
+	return move(tmp, a.path(name))
 }
 
 // move is os.Rename, tried again for a while: virus scanners on Windows hold
-// on to a file that has just been written or run.
+// on to a file that has just been written or run, and a file that is being
+// read cannot be replaced there.
 func move(from, to string) error {
 	var err error
 	for range 20 {

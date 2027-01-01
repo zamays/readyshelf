@@ -41,5 +41,5 @@ func (a *App) saveSettings(s settings) error {
 	if err := writeSynced(tmp, append(data, '\n')); err != nil {
 		return err
 	}
-	return os.Rename(tmp, a.path(settingsFile))
+	return move(tmp, a.path(settingsFile))
 }

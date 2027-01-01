@@ -149,6 +149,22 @@ func TestBackgroundLookObeysTheSetting(t *testing.T) {
 	eventually(t, "noticing the new setting", func() bool { return net.asked.Load() > 0 })
 }
 
+// Windows refuses to replace a file while it is being read.
+func TestSettingsAreSavedWhileBeingRead(t *testing.T) {
+	_, a, _ := newFake(t)
+	must(t, a.saveSettings(settings{}))
+	f, err := os.Open(a.path(settingsFile))
+	must(t, err)
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		f.Close()
+	}()
+	must(t, a.saveSettings(settings{NoAutoCheck: true}))
+	if !a.loadSettings().NoAutoCheck {
+		t.Error("not saved")
+	}
+}
+
 func TestTurningChecksOnLooksAtOnce(t *testing.T) {
 	_, a, _ := newFake(t, version1())
 	net := cutLine(a)
