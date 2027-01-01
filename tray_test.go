@@ -15,10 +15,12 @@ type fakeTray struct {
 	menus  chan []menuItem
 	asked  chan string
 	closed bool
+	lost   chan struct{}
 }
 
 func (f *fakeTray) show(m []menuItem)     { f.menus <- m }
 func (f *fakeTray) askQuit(q, why string) { f.asked <- q + " " + why }
+func (f *fakeTray) gone() <-chan struct{} { return f.lost }
 func (f *fakeTray) close()                { f.closed = true }
 
 func menuText(menu []menuItem) string {
@@ -127,6 +129,27 @@ func TestWorksWithoutATray(t *testing.T) {
 	}
 	s.startTray(func(func(string)) (trayIcon, error) { return nil, errors.New("no room") })()
 	wantOn(t, out.String(), "icon cannot be shown: no room")
+}
+
+func TestLostTrayIsNoticed(t *testing.T) {
+	_, a, out := newFake(t)
+	s := newWeb(a, 8090, 8091, false)
+	f := &fakeTray{menus: make(chan []menuItem, 100), lost: make(chan struct{})}
+	stop := s.startTray(func(func(string)) (trayIcon, error) { return f, nil })
+	close(f.lost)
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		s.mu.Lock()
+		there := s.hasIcon
+		s.mu.Unlock()
+		if !there {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("not noticed")
+		}
+	}
+	stop() // must still work
+	wantOn(t, out.String(), "icon stopped")
 }
 
 // The real icon of this system, where there is one to try.

@@ -293,6 +293,8 @@ func (t *winTray) askQuit(question, why string) {
 	postMessage.Call(t.window, wmAsk, 0, 0)
 }
 
+func (t *winTray) gone() <-chan struct{} { return t.done }
+
 func (t *winTray) close() {
 	postMessage.Call(t.window, wmClose, 0, 0)
 	select {

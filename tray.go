@@ -31,6 +31,8 @@ type trayIcon interface {
 	show([]menuItem)
 	// askQuit asks whether to quit all the same. Yes counts as pickQuitSure.
 	askQuit(question, why string)
+	// gone is closed once the icon is no longer there, for whatever reason.
+	gone() <-chan struct{}
 	close()
 }
 
@@ -53,9 +55,7 @@ func (s *web) startTray(start func(picked func(string)) (trayIcon, error)) (stop
 	if icon == nil {
 		return func() {}
 	}
-	s.mu.Lock()
-	s.hasIcon = true
-	s.mu.Unlock()
+	s.setIcon(true)
 	over, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
@@ -70,6 +70,10 @@ func (s *web) startTray(start func(picked func(string)) (trayIcon, error)) (stop
 			}
 			select {
 			case <-over:
+				return
+			case <-icon.gone():
+				s.setIcon(false) // so that the pages stop speaking of it
+				fmt.Fprintln(s.a.out, "The ReadyShelf icon stopped. Use the Close button on the pages instead.")
 				return
 			case action := <-picks:
 				s.pick(icon, action)
@@ -182,6 +186,12 @@ func (s *web) updateLink() string {
 		return r.Link
 	}
 	return s.homeURL()
+}
+
+func (s *web) setIcon(there bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hasIcon = there
 }
 
 // iconPlace says where the icon is, for the pages. Empty: there is none.

@@ -66,6 +66,8 @@ func startHelper(helper string, picked func(string)) (trayIcon, error) {
 	return t, nil
 }
 
+// What cannot be told to the helper does not matter: it has then ended, which
+// gone reports.
 func (t *macTray) show(menu []menuItem) {
 	t.lines.Encode(map[string]any{"menu": menu})
 }
@@ -73,6 +75,8 @@ func (t *macTray) show(menu []menuItem) {
 func (t *macTray) askQuit(question, why string) {
 	t.lines.Encode(map[string]any{"ask": map[string]string{"question": question, "why": why}})
 }
+
+func (t *macTray) gone() <-chan struct{} { return t.exited }
 
 func (t *macTray) close() {
 	t.in.Close()

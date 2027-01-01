@@ -28,7 +28,13 @@ func TestHelperIsToldAndAnswers(t *testing.T) {
 			t.Fatal("no answer")
 		}
 	}
+	select {
+	case <-icon.gone():
+		t.Error("gone while running")
+	default:
+	}
 	icon.close()
+	<-icon.gone()
 	told, err := os.ReadFile(log)
 	must(t, err)
 	wantOn(t, string(told), `{"menu":[{"action":"open","title":"Open library"},{},{"title":"Running"}]}`, `"question":"Quit?"`, "ended")

@@ -362,7 +362,8 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 			fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C.")
 		}
 	})
-	stopTray() // last, so that it shows until everything has ended
+	// Everything has ended. A version started below shows an icon of its own.
+	stopTray()
 	if p := s.pendingRestart(); p != nil {
 		if err != nil || outer.Err() != nil {
 			p.lock.Close()
