@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en"{{with .Display}}{{with .colors}} data-colors="{{.}}"{{end}}{{with .text}} data-text="{{.}}"{{end}}{{with .spacing}} data-spacing="{{.}}"{{end}}{{with .font}} data-font="{{.}}"{{end}}{{end}}>
+{{define "look"}}{{with .colors}} data-colors="{{.}}"{{end}}{{with .text}} data-text="{{.}}"{{end}}{{with .spacing}} data-spacing="{{.}}"{{end}}{{with .font}} data-font="{{.}}"{{end}}{{end}}<!DOCTYPE html>
+<html lang="en"{{template "look" .Display}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +24,7 @@
     <a href="/settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>Settings</a>
     {{if .CanSignIn}}<a href="/signin"{{if eq .Page "signin"}} aria-current="page"{{end}}>Sign in</a>{{end}}
     {{if .SignedIn}}<form method="post" action="/signout"><button class="link">Sign out</button></form>{{end}}
+    {{if .CanQuit}}<form method="post" action="/quit"><input type="hidden" name="token" value="{{.Token}}"><button class="link">Close ReadyShelf</button></form>{{end}}
   </nav>
 </header>
 <main id="main">
@@ -31,6 +32,7 @@
 {{template "content" .}}
 </main>
 <footer>
+  {{if .CanQuit}}<p>Closing this tab leaves ReadyShelf running, so that downloads can finish. To stop it, press <strong>Close ReadyShelf</strong> at the top.</p>{{end}}
   <p>ReadyShelf is an independent project, not affiliated with or endorsed by Kiwix, the Wikimedia Foundation or the Government of Canada.</p>
 </footer>
 </body>

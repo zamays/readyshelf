@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -307,9 +308,48 @@ func TestCloseButton(t *testing.T) {
 		t.Errorf("closed from another device: %d", w.Code)
 	}
 	form.Set("token", s.guard.localToken)
-	send(s.handler(), "POST", here, "localhost:8090", "/quit", "http://localhost:8090", form)
+	for _, path := range []string{"/settings", "/manuals", "/status"} {
+		wantOn(t, s.page(t, path), `action="/quit"`)
+	}
+	wantNone(t, send(s.handler(), "GET", phone, "192.168.1.5:8090", "/", "", nil, cookie).Body.String(), `action="/quit"`)
+
+	w := send(s.handler(), "POST", here, "localhost:8090", "/quit", "http://localhost:8090", form)
 	if closed != 1 {
 		t.Error("not closed")
+	}
+	// Nothing answers any more, so the page must not ask for anything.
+	page := w.Body.String()
+	wantOn(t, page, "ReadyShelf is closed", "<style>", "data:image/svg")
+	wantNone(t, page, `="/`, "<script", "url(", "<a ", "ZgotmplZ")
+	if got := w.Header().Get("Content-Security-Policy"); got != closedPolicy {
+		t.Errorf("policy: %q", got)
+	}
+}
+
+func TestCloseAsksWhileBusy(t *testing.T) {
+	_, a, _ := newFake(t)
+	s := newWeb(a, 8090, 8091, false)
+	closed := 0
+	s.quit = func() { closed++ }
+	quit := func(form url.Values) string {
+		form.Set("token", s.guard.localToken)
+		return send(s.handler(), "POST", here, "localhost:8090", "/quit", "http://localhost:8090", form).Body.String()
+	}
+	finish := make(chan struct{})
+	s.jobs.start(ctx, a, "Downloading", func(context.Context, *App) error { <-finish; return nil })
+	wantOn(t, quit(url.Values{}), "Downloading", "Close anyway", `href="/status"`)
+	close(finish)
+	s.jobs.wg.Wait()
+	s.uploads = 1
+	wantOn(t, quit(url.Values{}), "Manuals are still being added", `href="/manuals"`)
+	if closed != 0 {
+		t.Fatal("closed without asking")
+	}
+	quit(url.Values{"sure": {"1"}})
+	s.uploads = 0
+	quit(url.Values{}) // a finished download is no reason to ask
+	if closed != 2 {
+		t.Errorf("closed %d times", closed)
 	}
 }
 

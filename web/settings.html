@@ -53,7 +53,13 @@
 
 {{with .Index}}
 <h2 id="search">Search inside manuals and PDFs</h2>
-<p>Most downloads can be searched as they are. For your manuals, PDFs and a few other downloads, ReadyShelf reads the text itself, in the background on this computer. Nothing is sent anywhere. <strong>Only English is supported.</strong></p>
+<p>ReadyShelf reads the text of your manuals and PDFs for one reason: so that the <a href="/search">search</a> can find words inside them. Searching for “pilot light” can then take you to the right page of your furnace manual. Without this, a manual can be found only by its name.</p>
+<ul>
+  <li><strong>It stays with you.</strong> The reading is done by the computer that runs ReadyShelf, and the text is saved in your library folder. Nothing from your files is sent over the internet.</li>
+  <li><strong>Who can search it.</strong> Only people who can open your ReadyShelf. If you share it with other devices on your network, they can search and open your manuals too.</li>
+  <li><strong>You are in control.</strong> You can stop the reading below, and your manuals will still open. If you delete a manual in ReadyShelf, the text saved from it is deleted too.</li>
+</ul>
+<p>A few other downloads are read in the same way. Most can already be searched as they are. <strong>Only English is supported.</strong></p>
 {{if .Problem}}<p class="notice warn"><strong>Warning:</strong> The text could not be saved: {{.Problem}}. ReadyShelf will try again.</p>{{end}}
 <ul>
   <li>{{if .Stopped}}<strong>Stopped.</strong> What was read before can still be searched.

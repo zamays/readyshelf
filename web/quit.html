@@ -1,0 +1,10 @@
+{{define "content"}}
+{{if .Data.Job}}<p><strong>{{.Data.Job}}</strong> is still in progress. If you close ReadyShelf now, it stops. Unfinished downloads for your library keep what they have so far, and you can continue them next time.</p>{{end}}
+{{if .Data.Uploads}}<p>Manuals are still being added. If you close ReadyShelf now, you may have to add them again.</p>{{end}}
+<p>You can close this tab instead, and ReadyShelf carries on without it.</p>
+<form method="post" action="/quit">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <input type="hidden" name="sure" value="1">
+  <div class="actions"><button class="danger">Close anyway</button> <a class="button quiet" href="{{if .Data.Job}}/status{{else}}/manuals{{end}}">Keep it running</a></div>
+</form>
+{{end}}

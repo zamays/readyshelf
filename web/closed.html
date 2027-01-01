@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"{{template "look" .Display}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadyShelf is closed</title>
+<link rel="icon" href="{{.Icon}}">
+<style>{{.Style}}</style>
+</head>
+<body>
+<main class="closed">
+<img src="{{.Icon}}" alt="" width="72" height="72">
+<h1>ReadyShelf is closed</h1>
+<p>Nothing is running in the background. You can close this tab.</p>
+<p>To use your library again, open ReadyShelf the way you usually do.{{if .Shared}} Until then, other devices cannot read it either.{{end}}</p>
+</main>
+</body>
+</html>

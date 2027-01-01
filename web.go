@@ -28,7 +28,7 @@ var webFiles embed.FS
 var pages = func() map[string]*template.Template {
 	funcs := template.FuncMap{"size": humanSize, "join": func(s []string) string { return strings.Join(s, "; ") }}
 	m := map[string]*template.Template{}
-	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings", "search", "update"} {
+	for _, name := range []string{"home", "add", "review", "remove", "folder", "status", "signin", "checklist", "manuals", "manualremove", "message", "settings", "search", "update", "quit"} {
 		m[name] = template.Must(template.New("layout.html").Funcs(funcs).ParseFS(webFiles, "web/layout.html", "web/searchbox.html", "web/"+name+".html"))
 	}
 	return m
@@ -277,6 +277,7 @@ type view struct {
 	Local     bool
 	SignedIn  bool
 	CanSignIn bool
+	CanQuit   bool // from this page
 	Token     string
 	Refresh   bool // reload by itself when scripts are off
 	Data      any
@@ -292,6 +293,7 @@ func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, t
 	v.SignedIn = v.Manager && !v.Local
 	_, v.CanSignIn = s.a.loadPassword()
 	v.CanSignIn = v.CanSignIn && !v.Manager
+	v.CanQuit = v.Manager && s.mayQuit(r) && page != "signin"
 	if page == "signin" {
 		v.Token = s.guard.loginToken
 	}
