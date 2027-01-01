@@ -90,6 +90,14 @@ func macLayout() layout {
 		// Not the real identifier, which macOS would remember.
 		plist = bytes.ReplaceAll(plist, []byte("readyshelf</string>"), []byte("readyshelf.test</string>"))
 		must(t, os.WriteFile(filepath.Join(app, "Contents", "Info.plist"), plist, 0o644))
+		// The menu bar icon, as packaging/build.sh makes it.
+		menu := filepath.Join(app, "Contents", "Helpers", "ReadyShelfMenu.app", "Contents")
+		must(t, os.MkdirAll(filepath.Join(menu, "MacOS"), 0o755))
+		command(t, "clang", "-fobjc-arc", "-framework", "Cocoa", "-o", filepath.Join(menu, "MacOS", "ReadyShelfMenu"), "packaging/menubar.m")
+		plist, err = os.ReadFile("packaging/Menu-Info.plist")
+		must(t, err)
+		plist = bytes.ReplaceAll(plist, []byte("readyshelf.menu</string>"), []byte("readyshelf.test.menu</string>"))
+		must(t, os.WriteFile(filepath.Join(menu, "Info.plist"), plist, 0o644))
 		command(t, "codesign", "--force", "--deep", "--sign", "-", app)
 		return app
 	}
@@ -314,7 +322,9 @@ func TestUpdateForReal(t *testing.T) {
 		cmd.Process.Kill()
 	})
 
-	waitFor("the first start", func() bool { return version() == oldVersion })
+	// The pages speak of the icon only once it is there.
+	hasIcon := func() bool { return trayPlace == "" || strings.Contains(page("/"), "Quit ReadyShelf") }
+	waitFor("the first start", func() bool { return version() == oldVersion && hasIcon() })
 	waitFor("the button", func() bool { return strings.Contains(page("/"), `href="/update"`) })
 
 	post("/update", url.Values{"version": {newVersion}})
@@ -328,6 +338,7 @@ func TestUpdateForReal(t *testing.T) {
 	waitFor("the new version", func() bool {
 		return version() == newVersion && strings.Contains(page("/"), "ReadyShelf was updated")
 	})
+	waitFor("its icon", hasIcon)
 	if !strings.Contains(page("/settings"), "Go back to version "+oldVersion) {
 		t.Error("no way back")
 	}

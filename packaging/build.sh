@@ -128,6 +128,15 @@ macos)
 	licences "$bundle/Resources"
 	cp packaging/readyshelf.icns "$bundle/Resources/"
 	sed "s/@VERSION@/$VERSION/" packaging/Info.plist >"$bundle/Info.plist"
+	# The menu bar icon is an app of its own inside. clang comes with Xcode's
+	# command line tools.
+	menu=$bundle/Helpers/ReadyShelfMenu.app/Contents
+	mkdir -p "$menu/MacOS" "$menu/Resources"
+	clang -fobjc-arc -Os -Wall -Werror -mmacosx-version-min=11.0 -framework Cocoa \
+		-o "$menu/MacOS/ReadyShelfMenu" packaging/menubar.m
+	strip "$menu/MacOS/ReadyShelfMenu"
+	cp packaging/readyshelf.icns "$menu/Resources/"
+	sed "s/@VERSION@/$VERSION/" packaging/Menu-Info.plist >"$menu/Info.plist"
 	# Signed "ad hoc": this is not a Developer ID, so macOS still warns.
 	codesign --force --deep --sign - "$work/image/ReadyShelf.app"
 	ln -s /Applications "$work/image/Applications"

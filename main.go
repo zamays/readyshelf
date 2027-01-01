@@ -201,6 +201,14 @@ func run(ctx context.Context, argv []string) error {
 		return nil
 	}
 
+	// Opened with a double-click, ReadyShelf needs no window on Windows: its icon
+	// shows that it is running. Everything else talks in one.
+	if len(args) == 0 && !*noBrowser {
+		dropConsole()
+	} else {
+		needConsole()
+	}
+
 	a := &App{
 		dir: fullPath(*dir), catalogURL: defaultCatalogURL,
 		releaseURL: releaseAPI, version: version,
@@ -235,9 +243,9 @@ func run(ctx context.Context, argv []string) error {
 			return nil
 		}
 		err := a.open(ctx, *port, *lan, !*noBrowser)
-		if err != nil && ctx.Err() == nil && runtime.GOOS == "windows" && !startedByUpdate {
-			// Started by double-click, the window would close before anyone
-			// could read the message.
+		if err != nil && ctx.Err() == nil && *noBrowser && runtime.GOOS == "windows" && !startedByUpdate {
+			// Started from a shortcut, the window would close before anyone could
+			// read the message. Without --no-browser, showError shows it.
 			a.ask(ctx, fmt.Sprintf("\n%v\n\nPress Enter to close.", err))
 		}
 		return err
@@ -333,6 +341,7 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 	if browser {
 		s.quit = quit // a service run with --no-browser has no Close button
 	}
+	stopTray := func() {}
 	err = s.run(ctx, reader, func(url string) {
 		fmt.Fprintf(a.out, "Your library is open at %s\n", url)
 		if lan {
@@ -348,10 +357,13 @@ func (a *App) open(ctx context.Context, port int, lan, browser bool) error {
 		}
 		if browser {
 			fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C or use the button on its pages.")
+			stopTray = s.startTray(newTray)
 		} else {
 			fmt.Fprintln(a.out, "To close ReadyShelf, press Ctrl+C.")
 		}
 	})
+	// Everything has ended. A version started below shows an icon of its own.
+	stopTray()
 	if p := s.pendingRestart(); p != nil {
 		if err != nil || outer.Err() != nil {
 			p.lock.Close()

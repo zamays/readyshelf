@@ -25,12 +25,17 @@ Only use files from that page.
 1. Run `readyshelf-…-windows-setup.exe`. If Windows says it protected your PC,
    choose **More info**, then **Run anyway**.
 2. Open **ReadyShelf** from the desktop or Start menu. It opens in your web
-   browser; a black window stays open while it runs.
+   browser, and an icon beside the clock shows that it is running. Windows may
+   keep the icon behind the **^** arrow: drag it out to see it all the time.
+   Before Windows 11 24H2, a black window shows for a moment at the start.
 
 ## Mac
 1. Open the `.dmg` you downloaded and drag ReadyShelf onto Applications.
 2. Open it. macOS will refuse the first time: go to **System Settings →
    Privacy & Security** and choose **Open Anyway**.
+
+It opens in your web browser, and an icon of books in the menu bar, at the top
+of the screen, shows that it is running.
 
 ## Linux and Raspberry Pi
 In the folder with the `.deb` you downloaded, run this, using its file name:
@@ -51,7 +56,8 @@ drive, and the [README](../README.md#raspberry-pi) for managing it from a phone.
 From version 0.5.0, ReadyShelf can also update itself: see
 [Update now](GUIDE.md#update-now). To do it by hand:
 
-1. **Close ReadyShelf first**, with **Close ReadyShelf** on its home page. If the
+1. **Close ReadyShelf first**, with **Close ReadyShelf** on its home page or
+   **Quit ReadyShelf** from its icon. If the
    old one is still running, the new one cannot open and tells you to close it.
 2. Download the new version and install it the same way as the first time. On a
    Mac, choose **Replace** when asked.
@@ -66,9 +72,10 @@ Your downloads and settings are kept. If you started it with the Pi, run
 `sudo systemctl restart readyshelf@$USER` after installing.
 
 ## Closing and removing
-Press **Close ReadyShelf** at the top of its pages. Closing the browser
-tab alone leaves it running, so that downloads can finish. Removing the program
-does not remove your downloads.
+Press **Close ReadyShelf** at the top of its pages. On Windows and Mac, you can
+also choose **Quit ReadyShelf** from its icon, even with no page open. Closing
+the browser tab alone leaves it running, so that downloads can finish. Removing
+the program does not remove your downloads.
 
 ### Remove the program
 - **Windows:** uninstall ReadyShelf in **Settings → Apps**.

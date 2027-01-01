@@ -26,6 +26,11 @@ func lockFile(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 }
 
+// Only Windows gives programs a window for their messages.
+func dropConsole()       {}
+func needConsole()       {}
+func noWindow(*exec.Cmd) {}
+
 // startLow starts a program that gives way to the others.
 func startLow(cmd *exec.Cmd) error {
 	err := cmd.Start()

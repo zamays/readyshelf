@@ -15,7 +15,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\readyshelf.exe"
-!define MUI_FINISHPAGE_TEXT "ReadyShelf opens in your web browser. A black window stays open while it runs.$\r$\n$\r$\nYour downloads are kept in the ReadyShelf folder in your user folder."
+!define MUI_FINISHPAGE_TEXT "ReadyShelf opens in your web browser. An icon beside the clock, perhaps behind the ^ arrow, shows that it is running.$\r$\n$\r$\nYour downloads are kept in the ReadyShelf folder in your user folder."
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES

@@ -58,6 +58,7 @@ type web struct {
 	updating    bool           // ReadyShelf itself
 	uploads     int            // manuals being added
 	closing     bool           // nothing more may be added
+	hasIcon     bool           // in the menu bar or beside the clock
 	pending     *pendingUpdate // what to do after closing
 
 	fetch sync.Mutex // one catalog download at a time
@@ -278,7 +279,8 @@ type view struct {
 	Local     bool
 	SignedIn  bool
 	CanSignIn bool
-	CanQuit   bool // from this page
+	CanQuit   bool   // from this page
+	IconPlace string // where the icon that can also quit is, if there is one
 	Token     string
 	Refresh   bool // reload by itself when scripts are off
 	Data      any
@@ -295,6 +297,7 @@ func (s *web) render(w http.ResponseWriter, r *http.Request, status int, page, t
 	_, v.CanSignIn = s.a.loadPassword()
 	v.CanSignIn = v.CanSignIn && !v.Manager
 	v.CanQuit = v.Manager && s.mayQuit(r) && page != "signin"
+	v.IconPlace = s.iconPlace()
 	if page == "signin" {
 		v.Token = s.guard.loginToken
 	}
